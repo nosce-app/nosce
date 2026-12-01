@@ -1,0 +1,1584 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Nosce — meet yourself in 7 days. A private tracker of how you feel inside and what you do outside. LT · EN · FR · ES · RU · 中文 · عربي.">
+<meta name="theme-color" content="#171B2C">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Nosce</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: a character sheet — header with level, then two halves (inside / outside) that meet in the weekly "episode". */
+:root{
+  --bg:#EEF1F6; --surface:#FFFFFF; --ink:#171B2C; --muted:#5D6478; --line:#D9DEE8;
+  --inner:#6B4EE6; --inner-soft:#ECE7FE; --outer:#0E8C7B; --outer-soft:#DDF3EF;
+  --xp:#E5A50A; --danger:#C2412D;
+  --f-display:"Unbounded","Arial Black",system-ui,"PingFang SC","Microsoft YaHei","Noto Sans SC","Segoe UI","Noto Sans Arabic",sans-serif;
+  --f-body:"Manrope",system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC","Noto Sans Arabic",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1220; --surface:#181C2E; --ink:#E8EAF3; --muted:#9AA1B8; --line:#2A3048;
+  --inner:#9C86FF; --inner-soft:#2A2350; --outer:#3CC7B2; --outer-soft:#123630;
+  --xp:#F2C14E; --danger:#F07A64; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1220; --surface:#181C2E; --ink:#E8EAF3; --muted:#9AA1B8; --line:#2A3048;
+  --inner:#9C86FF; --inner-soft:#2A2350; --outer:#3CC7B2; --outer-soft:#123630;
+  --xp:#F2C14E; --danger:#F07A64; color-scheme:dark}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-size:15px}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+img{max-width:100%}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.wrap{max-width:980px;margin:0 auto;padding-block:20px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+.label{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--inner);outline-offset:2px}
+input,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+textarea{resize:vertical;min-height:64px}
+
+/* header */
+.hero{display:grid;grid-template-columns:1fr auto;gap:14px 20px;align-items:end}
+.hero .name{font-size:clamp(26px,5vw,40px);font-weight:700;border:none;background:none;padding:0;width:100%;font-family:var(--f-display)}
+.hero .meta{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.lvl{text-align:end}
+.lvl b{font-family:var(--f-display);font-size:34px;display:block;line-height:1}
+.lvlname{display:block;font-family:var(--f-display);font-size:14px;color:var(--inner);margin:4px 0 2px}
+.xpbar{grid-column:1/-1;height:10px;background:var(--surface);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.xpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--inner),var(--outer));width:0;transition:width .5s}
+.status{font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;overflow-x:auto}
+.tabs button{flex:1;border:none;background:none;border-radius:9px;padding:10px 12px;font-weight:600;color:var(--muted);white-space:nowrap}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.tabpane{display:flex;flex-direction:column;gap:16px}
+
+/* day switcher */
+.daybar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.daybar button{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 12px}
+.daybar .d{font-weight:700}
+
+/* halves */
+.halves{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:720px){.halves{grid-template-columns:1fr}.hero{grid-template-columns:1fr}.lvl{text-align:start}}
+.half{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.half.in{border-top:4px solid var(--inner)} .half.out{border-top:4px solid var(--outer)}
+.half h2{font-size:18px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.half h2 small{font-family:var(--f-body);font-size:12px;font-weight:600;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:8px}
+.moods{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.moods button{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
+.moods button span{font-size:11px;color:var(--muted)}
+.moods button b{font-family:var(--f-mono);font-size:16px}
+.moods button[aria-pressed="true"]{background:var(--inner);border-color:var(--inner);color:#fff}
+.moods button[aria-pressed="true"] span{color:#fff}
+.toggle{display:flex;gap:6px}
+.toggle button{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px}
+.toggle button[aria-pressed="true"]{background:var(--inner-soft);border-color:var(--inner);font-weight:700}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:18px}
+.stepper output{font-family:var(--f-mono);font-size:20px;min-width:58px;text-align:center}
+.hint{font-size:12px;color:var(--muted)}
+.habits{display:flex;flex-direction:column;gap:6px}
+.habit{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 12px;text-align:start;width:100%}
+.habit i{width:20px;height:20px;border-radius:6px;border:2px solid var(--outer);flex:none;display:grid;place-items:center;font-style:normal;font-size:13px;color:#fff}
+.habit[aria-pressed="true"]{background:var(--outer-soft);border-color:var(--outer)}
+.habit[aria-pressed="true"] i{background:var(--outer)}
+.habit i::after{content:""}
+.habit[aria-pressed="true"] i::after{content:"✓"}
+
+/* quest + episode */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.card h2{font-size:18px}
+.steps{display:flex;flex-direction:column;gap:6px}
+.step{display:flex;gap:8px;align-items:center}
+.step input[type=text]{flex:1}
+.step .chk{width:34px;height:34px;flex:none;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+.step .chk[aria-pressed="true"]{background:var(--xp);border-color:var(--xp);color:#171B2C;font-weight:700}
+.strip{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.dayc{border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center;background:var(--bg)}
+.dayc.today{border-color:var(--ink)}
+.dayc .wd{font-size:11px;color:var(--muted);font-weight:700}
+.dot{width:22px;height:22px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-family:var(--f-mono);font-size:11px;color:#fff}
+.bar{width:70%;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--outer)}
+.insights{display:flex;flex-direction:column;gap:8px}
+.insight{border-inline-start:3px solid var(--xp);padding-block:6px;padding-inline:12px 0}
+.insight b{font-variant-numeric:tabular-nums}
+.q{background:var(--inner-soft);border-radius:10px;padding:12px 14px;font-weight:600}
+details.card summary{cursor:pointer;font-family:var(--f-display);font-size:16px}
+.row{display:flex;gap:8px}
+.row input{flex:1}
+.addbtn,.ghost{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 12px;white-space:nowrap}
+.rm{border:none;background:none;color:var(--danger);padding:4px 8px}
+footer{font-size:12px;color:var(--muted);text-align:center}
+.linkbtn{border:none;background:none;color:var(--inner);text-decoration:underline;padding:0;font-size:12px}
+.guide{position:fixed;inset:0;background:rgba(10,12,24,.55);display:grid;place-items:center;z-index:20;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.guide[hidden]{display:none!important}
+.gbox{background:var(--surface);color:var(--ink);border-radius:18px;padding:26px 22px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:14px;border:1px solid var(--line)}
+.gbox h2{font-size:22px}
+.gbox.intro h2{font-size:52px;line-height:1;background:linear-gradient(90deg,var(--inner),var(--outer));-webkit-background-clip:text;background-clip:text;color:transparent}
+.gdef{color:var(--inner);font-weight:700;font-size:14px;letter-spacing:.02em}
+.gbox p{margin:0;color:var(--muted);font-size:16px}
+.gdots{display:flex;gap:6px}
+.gdots i{width:24px;height:4px;border-radius:2px;background:var(--line)}
+.gdots i.on{background:var(--inner)}
+.gnav{display:flex;justify-content:space-between;gap:10px;margin-top:6px}
+.gnext{border:none;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 20px;font-weight:700}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.tlist{display:flex;flex-direction:column;gap:16px}
+.tlist:empty{display:none}
+.scale5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.scale5 button{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 0;font-family:var(--f-mono)}
+.half.in .scale5 button[aria-pressed="true"]{background:var(--inner);border-color:var(--inner);color:#fff}
+.half.out .scale5 button[aria-pressed="true"]{background:var(--outer);border-color:var(--outer);color:#fff}
+.half.in .habit i{border-color:var(--inner)}
+.half.in .habit[aria-pressed="true"]{background:var(--inner-soft);border-color:var(--inner)}
+.half.in .habit[aria-pressed="true"] i{background:var(--inner)}
+.goal{font-size:12px;color:var(--muted)}
+.goal.ok{color:var(--outer);font-weight:700}
+.fact{border:1px dashed var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;background:var(--surface)}
+.fact:empty{display:none}
+.fact p{margin:0}
+.fact a{color:var(--inner);font-size:12px}
+.comment{background:var(--inner-soft);border-radius:12px;padding:14px 16px;white-space:pre-wrap;min-height:20px}
+.comment:empty{display:none}
+.comment.help{background:var(--outer-soft)}
+.primary{border:none;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;font-weight:700}
+.primary:disabled{opacity:.5;cursor:default}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:8px 14px;font-weight:600;text-align:start}
+.chip small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.chip[aria-pressed="true"]{border-color:var(--inner);background:var(--inner-soft)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 12px}
+.seg button[aria-pressed="true"]{border-color:var(--ink);font-weight:700}
+.addform{border-top:1px solid var(--line);padding-top:14px}
+select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;flex:1;min-width:0}
+.row{flex-wrap:wrap}
+.side{font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px}
+.side.in{background:var(--inner-soft);color:var(--inner)}
+.side.out{background:var(--outer-soft);color:var(--outer)}
+.toprow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.langs{display:flex;flex-wrap:wrap;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px}
+.langs button{border:none;background:none;border-radius:6px;padding:4px 8px;font-size:12px;font-weight:700;color:var(--muted)}
+.langs button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.lp{gap:56px}
+.lp h1{font-size:clamp(34px,6.5vw,60px);line-height:1.03}
+.lp-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.lp-logo{font-family:var(--f-display);font-weight:700;font-size:20px}
+.lp-word{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding-block:24px}
+.lp-w{font-family:var(--f-display);font-weight:700;font-size:clamp(48px,9vw,88px);line-height:1;background:linear-gradient(90deg,var(--inner),var(--outer));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lp-def{color:var(--inner);font-weight:700;margin-bottom:6px}
+.lp-word p,.lp-lead{color:var(--muted);max-width:36em;margin:0}
+.lp-lead{font-size:18px;margin-top:16px}
+.lp-hero{display:grid;grid-template-columns:1.1fr .9fr;gap:36px;align-items:center}
+.lp-cta{margin-top:24px}
+.lp-btn{border:none;background:var(--ink);color:var(--bg);font-weight:700;border-radius:12px;padding:14px 22px;font-size:16px}
+.lp-btn.inv{background:var(--bg);color:var(--ink)}
+.lp-sheet{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.lp-sheet .top{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.lp-sheet .nm{font-family:var(--f-display);font-size:22px}
+.lp-sheet .lv{text-align:end}.lp-sheet .lv b{font-family:var(--f-display);font-size:26px;display:block;line-height:1}.lp-sheet .lv span{color:var(--inner);font-family:var(--f-display);font-size:13px}
+.lp-xp{height:8px;border-radius:99px;background:var(--bg);overflow:hidden}.lp-xp i{display:block;height:100%;width:64%;background:linear-gradient(90deg,var(--inner),var(--outer))}
+.lp-halves{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lp-half{border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:4px;font-size:14px;min-width:0}
+.lp-half.in{background:var(--inner-soft)}.lp-half.out{background:var(--outer-soft)}
+.lp-half b{font-family:var(--f-display);font-size:13px}
+.lp-sec{margin-bottom:14px}
+.lp-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.lp-step{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:8px}
+.lp-step .n{font-family:var(--f-display);color:var(--inner);font-size:13px}
+.lp-step h3{font-size:18px}.lp-step p{color:var(--muted);margin:0}
+.lp-principle{display:grid;grid-template-columns:.8fr 1.2fr;gap:32px;align-items:start}
+.lp-principle h2{font-size:clamp(28px,4.5vw,42px)}
+.lp-principle ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:14px}
+.lp-principle li{border-top:1px solid var(--line);padding-top:14px}
+.lp-principle li b{display:block;margin-bottom:2px}.lp-principle li span{color:var(--muted)}
+.lp-facts{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.lp-final{background:var(--ink);color:var(--bg);border-radius:24px;padding:36px 26px;display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.lp-final h2{font-size:clamp(26px,4.5vw,40px)}.lp-final p{opacity:.8;max-width:34em;margin:0}
+.lp-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;text-align:start}
+@media (max-width:820px){.lp-hero,.lp-principle{grid-template-columns:1fr}.lp-steps,.lp-facts{grid-template-columns:1fr}}
+@media (max-width:620px){.lp-word{grid-template-columns:1fr;gap:10px}}
+.confirm{border:1px solid var(--danger);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.confirm p{margin:0;font-weight:600}
+.danger{border:none;background:var(--danger);color:#fff;border-radius:10px;padding:10px 16px;font-weight:700}
+</style>
+</head>
+<body>
+
+<div class="wrap lp" id="aboutView" hidden>
+  <nav class="lp-top"><div class="lp-logo">Nosce</div><div class="toprow"><div class="langs" id="langs2" role="group" aria-label="Language"></div><button class="primary" data-open-app data-i18n="lpOpen"></button></div></nav>
+  <section class="lp-word"><div class="lp-w">Nosce</div><div><div class="lp-def" data-i18n="nameDef"></div><p id="lpIntro"></p></div></section>
+  <section class="lp-hero">
+    <div>
+      <div class="label" data-i18n="lpTag"></div>
+      <h1 id="lpH1"></h1>
+      <p class="lp-lead" data-i18n="lpLead"></p>
+      <div class="lp-cta"><button class="lp-btn" data-open-app data-i18n="lpOpen"></button></div>
+    </div>
+    <div class="lp-sheet" id="lpSheet"></div>
+  </section>
+  <section><div class="label lp-sec" data-i18n="lpHow"></div><div class="lp-steps" id="lpSteps"></div></section>
+  <section class="lp-principle"><h2 data-i18n="lpPrinciple"></h2><ul id="lpItems"></ul></section>
+  <section><div class="label lp-sec" data-i18n="lpFacts"></div><div class="lp-facts" id="lpFactsBox"></div></section>
+  <section class="lp-final"><h2 data-i18n="brand"></h2><p data-i18n="lpFinal"></p><button class="lp-btn inv" data-open-app data-i18n="lpOpen"></button></section>
+  <footer class="lp-foot"><span>Nosce · 2026</span><span data-i18n="lpFooter"></span></footer>
+</div>
+
+<div class="wrap" id="privacyView" hidden>
+  <nav class="lp-top"><div class="lp-logo">Nosce</div><button class="ghost" id="pvBack" data-i18n="pvBack"></button></nav>
+  <section class="card"><h1 data-i18n="pvLink" style="font-size:28px"></h1><div id="pvBody" class="insights"></div></section>
+</div>
+
+<div class="wrap" id="appView">
+  <header class="hero">
+    <div>
+      <div class="toprow"><div class="label" data-i18n="brand"></div><div class="langs" id="langs" role="group" aria-label="Language"></div></div>
+      <input id="charName" class="name" data-i18n-aria="char.aria" value="">
+      <div class="meta"><span id="season"></span><span id="episode"></span><span id="status" class="status"></span></div>
+    </div>
+    <div class="lvl"><span class="label" data-i18n="lvl"></span><b id="lvl">1</b><span class="lvlname" id="lvlName"></span><span class="mono hint" id="xpText"></span></div>
+    <div class="xpbar" aria-hidden="true"><i id="xpFill"></i></div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="today" aria-pressed="true" data-i18n="tab.today"></button>
+    <button data-tab="week" aria-pressed="false" data-i18n="tab.week"></button>
+    <button data-tab="quest" aria-pressed="false" data-i18n="tab.quest"></button>
+    <button data-tab="settings" aria-pressed="false" data-i18n="tab.settings"></button>
+  </nav>
+
+  <div id="tab-today" class="tabpane">
+    <div class="daybar">
+      <button id="prevDay" data-i18n-aria="day.prev">←</button>
+      <span class="d" id="dayLabel"></span>
+      <button id="nextDay" data-i18n-aria="day.next">→</button>
+      <button id="todayBtn" data-i18n="day.todayBtn"></button>
+      <span class="hint" id="dayXp"></span>
+    </div>
+
+    <section class="halves">
+      <div class="half in">
+        <h2><span data-i18n="in.title"></span> <small data-i18n="in.sub"></small></h2>
+        <div class="field">
+          <span class="label" data-i18n="mood"></span>
+          <div class="moods" id="moods"></div>
+        </div>
+        <div id="inList" class="tlist"></div>
+        <div class="field">
+          <span class="label" data-i18n="dayq"></span>
+          <div class="q" id="dayQ"></div>
+          <textarea id="dayA" data-i18n-ph="dayq.ph"></textarea>
+        </div>
+      </div>
+      <div class="half out">
+        <h2><span data-i18n="out.title"></span> <small data-i18n="out.sub"></small></h2>
+        <div id="outList" class="tlist"></div>
+      </div>
+    </section>
+
+    <aside class="fact" id="fact"></aside>
+  </div>
+
+  <section class="card tabpane" id="tab-week" hidden>
+    <h2 id="epTitle"></h2>
+    <div class="strip" id="strip"></div>
+    <div class="field">
+      <span class="label" data-i18n="week.links"></span>
+      <div class="insights" id="insights"></div>
+    </div>
+    <div class="field" hidden>
+      <span class="label" data-i18n="week.comment"></span>
+      <div class="comment" id="comment"></div>
+      <div class="row"><button class="primary" id="askComment" data-i18n="week.ask"></button></div>
+      <span class="hint" data-i18n="week.askHint"></span>
+    </div>
+    <div class="field">
+      <span class="label" data-i18n="week.answers"></span>
+      <div class="insights" id="weekAnswers"></div>
+    </div>
+  </section>
+
+  <section class="card tabpane" id="tab-quest" hidden>
+    <h2 data-i18n="quest.title"></h2>
+    <input id="questName" data-i18n-ph="quest.ph" data-i18n-aria="quest.title">
+    <div class="steps" id="steps"></div>
+    <div class="row"><input id="newStep" data-i18n-ph="quest.stepPh" data-i18n-aria="quest.stepPh"><button class="addbtn" id="addStep" data-i18n="add"></button></div>
+  </section>
+
+  <section class="card tabpane" id="tab-settings" hidden>
+    <h2 data-i18n="set.title"></h2>
+    <div class="field">
+      <span class="label" data-i18n="set.presets"></span>
+      <div class="presets" id="presets"></div>
+      <span class="hint" data-i18n="set.presetsHint"></span>
+    </div>
+    <div class="field">
+      <span class="label" data-i18n="set.tracking"></span>
+      <div class="steps" id="trackEdit"></div>
+    </div>
+    <div class="field addform">
+      <span class="label" data-i18n="set.addOwn"></span>
+      <input id="tName" data-i18n-ph="set.namePh" data-i18n-aria="set.addOwn">
+      <div class="seg" id="tSide" role="group">
+        <button data-v="in" aria-pressed="true" data-i18n="in.title"></button><button data-v="out" aria-pressed="false" data-i18n="out.title"></button>
+      </div>
+      <div class="seg" id="tType" role="group">
+        <button data-v="bool" aria-pressed="true" data-i18n="type.bool"></button><button data-v="scale" aria-pressed="false" data-i18n="type.scale"></button><button data-v="number" aria-pressed="false" data-i18n="type.number"></button><button data-v="text" aria-pressed="false" data-i18n="type.text"></button>
+      </div>
+      <div class="row" id="tNumRow" hidden>
+        <input id="tUnit" data-i18n-ph="set.unitPh" data-i18n-aria="set.unitPh">
+        <select id="tDir"><option value="" data-i18n="goal.none"></option><option value="ge" data-i18n="goal.ge"></option><option value="le" data-i18n="goal.le"></option></select>
+        <input id="tGoal" type="number" step="0.5" data-i18n-ph="set.goalPh" data-i18n-aria="set.goalPh">
+      </div>
+      <div class="row" id="tScaleRow" hidden>
+        <select id="tGood"><option value="high" data-i18n="good.high"></option><option value="low" data-i18n="good.low"></option></select>
+      </div>
+      <div class="row"><button class="primary" id="tAdd" data-i18n="add"></button></div>
+    </div>
+    <div class="field addform">
+      <span class="label" data-i18n="rsLabel"></span>
+      <span class="hint" data-i18n="rsHint"></span>
+      <div class="row"><button class="ghost" id="rsBtn" data-i18n="rsBtn"></button></div>
+      <div class="confirm" id="rsBox" hidden><p id="rsText"></p><div class="row"><button class="danger" id="rsYes" data-i18n="rsYes"></button><button class="ghost" id="rsNo" data-i18n="rsNo"></button></div></div>
+      <span class="hint" id="rsMsg"></span>
+    </div>
+    <div class="field addform">
+      <span class="label" data-i18n="remLabel"></span>
+      <span class="hint" data-i18n="remHint"></span>
+      <div class="row"><input id="remTime" type="time" value="21:00" data-i18n-aria="remLabel" style="max-width:9em"><button class="primary" id="remBtn" data-i18n="remBtn"></button></div>
+      <span class="hint" id="remMsg"></span>
+    </div>
+    <div class="field addform">
+      <span class="label" data-i18n="bkLabel"></span>
+      <span class="hint" data-i18n="bkHint"></span>
+      <div class="row"><button class="ghost" id="bkSave" data-i18n="bkSave"></button><button class="ghost" id="bkLoad" data-i18n="bkLoad"></button><input type="file" id="bkFile" accept="application/json,.json" hidden></div>
+      <span class="hint" id="bkMsg"></span>
+    </div>
+  </section>
+
+  <footer>Nosce · <span data-i18n="version"></span> 2.0 · <button class="linkbtn" id="openGuide" data-i18n="guide.open"></button> · <button class="linkbtn" id="openAbout" data-i18n="lpAbout"></button> · <button class="linkbtn" id="openPrivacy" data-i18n="pvLink"></button></footer>
+</div>
+
+<div class="guide" id="guide" hidden role="dialog" aria-modal="true" aria-labelledby="gTitle">
+  <div class="gbox">
+    <div class="gdots" id="gDots"></div>
+    <h2 id="gTitle"></h2>
+    <div class="gdef" id="gDef" hidden></div>
+    <p id="gText"></p>
+    <div class="presets" id="gPresets" hidden></div>
+    <div class="gnav"><button class="ghost" id="gSkip" data-i18n="guide.skip"></button><button class="gnext" id="gNext"></button></div>
+  </div>
+</div>
+
+<script>
+const LANGS = [["lt","LT"],["en","EN"],["fr","FR"],["es","ES"],["ru","RU"],["zh","中文"],["ar","عربي"]];
+const LOCALE = {lt:"lt-LT", en:"en-GB", fr:"fr-FR", es:"es-ES", ru:"ru-RU", zh:"zh-CN", ar:"ar-u-nu-latn"};
+const I18N = {
+ru: {
+  brand:"Nosce · Познай себя.", "char.aria":"Имя персонажа", defaultName:"Персонаж", lvl:"Уровень",
+  "tab.today":"Сегодня","tab.week":"Неделя","tab.quest":"Квест","tab.settings":"Настройки",
+  "day.prev":"Предыдущий день","day.next":"Следующий день","day.todayBtn":"Сегодня","day.todayPrefix":"Сегодня, ","day.xp":"+{x} XP за день",
+  "in.title":"Внутри","in.sub":"как ты","out.title":"Снаружи","out.sub":"что ты делал",
+  mood:"Настроение", moods:["тяжело","так себе","норм","хорошо","огонь"],
+  dayq:"Вопрос дня","dayq.ph":"Можно одним словом. Можно пропустить.",
+  "fact.label":"Факт дня","fact.src":"Источник",
+  "week.links":"Связи внутри и снаружи","week.comment":"Комментарий недели","week.ask":"Получить комментарий","week.thinking":"Думаю…",
+  "week.askHint":"Пишет ИИ, но по правилам Nosce: коротко, по-человечески и только на основе твоих записей.",
+  "week.answers":"Что ты говорил себе на этой неделе","week.title":"Серия {n}: неделя с {date}",
+  "week.answersEmpty":"Здесь соберутся твои ответы на вопросы дня. В конце недели их интересно перечитать.",
+  "quest.title":"Главный квест","quest.ph":"Большая цель, например: «Запустить Nosce»","quest.stepPh":"Новый шаг квеста","quest.empty":"Разбей квест на шаги. Каждый выполненный шаг: +25 XP.","quest.done":"Шаг выполнен",
+  add:"Добавить", remove:"Убрать",
+  "set.title":"Собери своего персонажа","set.presets":"Готовые наборы","set.presetsHint":"Набор добавляет пункты, которых у тебя ещё нет. Потом любой можно убрать.",
+  "set.tracking":"Что ты отслеживаешь","set.addOwn":"Добавить своё","set.namePh":"Название, например «Тревога» или «Вода»",
+  "set.unitPh":"Единица: ч, км, €","set.goalPh":"Число","set.empty":"Пока ничего. Выбери набор выше или добавь своё ниже.","set.max":"Максимум 14 пунктов. Убери что-нибудь лишнее.",
+  "type.bool":"Да / нет","type.scale":"Оценка 1–5","type.number":"Число","type.text":"Текст",
+  "goal.none":"Без цели","goal.ge":"Цель: не меньше","goal.le":"Цель: не больше","goal.geShort":"цель: от ","goal.leShort":"цель: до ",
+  "good.high":"Чем выше, тем лучше","good.low":"Чем ниже, тем лучше",
+  "side.in":"внутри","side.out":"снаружи", yes:"Да", notQuite:"Не совсем",
+  "scale.low":"1 — почти нет, 5 — очень сильно","scale.high":"1 — мало, 5 — много",
+  "out.empty":"Тут пока пусто. Во вкладке «Настройки» можно выбрать набор или добавить своё.","text.ph":"Пара слов",
+  version:"версия","guide.open":"Как этим пользоваться","guide.skip":"Пропустить","guide.next":"Дальше","guide.start":"Начать",
+  season:"Сезон: {m}", episode:"Серия {n}", lvlTo:"до уровня {n}: {x} XP",
+  "st.local":"Записи хранятся только на этом устройстве","st.loading":"Загружаю…","st.slow":"Облако пока не отвечает, данные могут быть не свежими","st.cloud":"Сохраняется в облаке","st.sync":"Синхронизирую…","st.quota":"Хранилище заполнено, запись не сохранилась","st.noWrite":"Нет прав на запись, сохраняю в этом браузере","st.down":"Облако недоступно, сохраняю в этом браузере",
+  "ins.sentence":"В дни, когда {yes}, настроение в среднем {a}. В остальные дни — {b}.",
+  "ins.boolIn":"на «{name}» ты ответил «да»","ins.boolOut":"был пункт «{name}»","ins.numGe":"«{name}» не меньше {g}","ins.numLe":"«{name}» не больше {g}","ins.scale":"«{name}» была на 4–5","ins.text":"ты заполнял «{name}»",
+  "ins.same":" Разницы почти нет.","ins.good":" Похоже, это работает на тебя.","ins.opp":" Интересно: тут наоборот.",
+  "ins.need":"Связи появятся, когда наберётся хотя бы 4 дня с отмеченным настроением. Осталось: {n}.","ins.flat":"Данных уже хватает, но пока все дни похожи. Продолжай отмечать, и связи появятся.",
+  "cm.few":"Пока мало записей. Заполни хотя бы два дня этой недели, и будет о чём поговорить.","cm.off":"Комментарии выключены в разрешениях страницы.","cm.rate":"Слишком много запросов. Попробуй через пару минут.","cm.err":"Не получилось получить комментарий. Попробуй ещё раз позже.",
+  help:"Похоже, тебе сейчас по-настоящему тяжело. С этим лучше не оставаться наедине с приложением. Поговори с кем-то живым: близким, взрослым, которому доверяешь, или специалистом. Если есть опасность для жизни — звони 112. Бесплатные линии поддержки в твоей стране можно найти на findahelpline.com.",
+  lpTag:"Трекер, где главный герой — ты",
+  lpLead:"Отмечай, как ты себя чувствуешь и что ты делаешь. Через неделю Nosce покажет, как одно связано с другим: сон и настроение, телефон и одиночество, честность с собой и спокойствие.",
+  lpOpen:"Открыть приложение",
+  lpExample:"Пример экрана",
+  lpQuote:"«Наконец сказал, что устал»",
+  lpHow:"Как это работает",
+  lpSteps:[["Каждый день", "Внутри и снаружи", "Пара касаний: настроение, был ли ты собой, сон, телефон, свои привычки. Что отслеживать, решаешь ты."], ["Каждый день", "Один вопрос к себе", "«Тебе сейчас скучно или неуютно?» Можно ответить одним словом или пропустить. За честность персонаж растёт."], ["Через неделю", "Связи и серия недели", "Nosce сам находит, что влияет на твоё состояние, и собирает твои ответы в «серию» твоей истории."]],
+  lpPrinciple:"Человек — главное",
+  lpItems:[["Свобода", "Собираешь персонажа под себя: готовые наборы или свои пункты. Обязательного нет."], ["Не изображает психолога", "Если тебе по-настоящему тяжело, Nosce честно скажет: с этим лучше к живому человеку, и покажет, куда обратиться."]],
+  lpFacts:"Внутри — факты, которые меняют взгляд",
+  lpFinal:"Nosce в ранней версии. Каждая твоя запись помогает сделать его лучше.",
+  lpFooter:"Не заменяет помощь специалиста. При опасности для жизни звони 112.",
+  lpAbout:"О Nosce",
+  rsLabel:"Сброс",
+  rsHint:"Удаляет все записи: настроение, ответы, отметки и комментарии недели. Пункты, квест и имя персонажа останутся.",
+  rsBtn:"Сбросить записи",
+  rsConfirm:"Удалить записи за {n} дн.? Вернуть их будет нельзя.",
+  rsYes:"Да, удалить",
+  rsNo:"Отмена",
+  rsDone:"Записи удалены. Чистый лист.",
+  rsWorking:"Удаляю…",
+  remLabel:"Напоминание",
+  remHint:"Выбери время, и календарь телефона будет напоминать каждый день.",
+  remBtn:"Добавить в календарь",
+  remTitle:"Nosce · минута для себя",
+  remDesc:"Как ты сегодня? Внутри и снаружи.",
+  remDone:"Файл скачан. Открой его, чтобы добавить напоминание в календарь.",
+  bkLabel:"Резервная копия",
+  bkHint:"Записи хранятся только на этом устройстве. Сохраняй копию, чтобы не потерять их при смене телефона.",
+  bkSave:"Сохранить копию",
+  bkLoad:"Восстановить из копии",
+  bkOk:"Копия восстановлена.",
+  bkBad:"Этот файл не похож на копию Nosce.",
+  pvLink:"Конфиденциальность",
+  pvBack:"Назад",
+  pvText:["Nosce не собирает твои данные. Всё, что ты записываешь — настроение, ответы, отметки, — хранится только в браузере на твоём устройстве.", "У нас нет сервера с твоими записями, нет аккаунтов, рекламы и трекеров. Мы не можем прочитать твои записи, даже если бы захотели.", "Если очистить данные браузера или удалить приложение, записи пропадут. Поэтому время от времени сохраняй резервную копию в «Настройках».", "Шрифты загружаются с Google Fonts. Google при этом видит только то, что страница открыта, но не твои записи.", "Nosce не заменяет помощь специалиста. Если тебе очень тяжело, поговори с живым человеком. При опасности для жизни звони 112."],
+  nameDef:"[но́ске] · латынь, «познай»",
+  guide:[["Nosce","Над входом в храм Аполлона в Дельфах больше двух тысяч лет назад было написано: «Познай самого себя». По-латыни — Nosce te ipsum. Это приложение про то же самое, только у тебя в кармане."],["Узнай себя за 7 дней","Здесь человек — главное. Это твой персонаж: он растёт, когда растёшь ты. Нажми на имя вверху и назови его как хочешь."],["Внутри и снаружи","Внутри — как ты: настроение и то, что чувствуешь. Снаружи — что ты делал: сон, телефон, привычки. Заполняй, что хочешь, обязательного нет."],["Один вопрос в день","Каждый день тебя ждёт один вопрос к себе. Можно ответить одним словом или пропустить. Через неделю во вкладке «Неделя» появятся связи: как то, что ты делаешь, влияет на то, как ты себя чувствуешь."],["Собери персонажа","Выбери, с чего начать. Можно несколько. Потом всё меняется во вкладке «Настройки»."]],
+  presets:{calm:["Спокойствие","тревога, сон, телефон"],honest:["Честность с собой","был ли собой, честно о себе, что не сказал"],level:["Прокачка","спорт, учёба, шаг к квесту, сон"],own:["Свой набор","начать с чистого листа"]},
+  tr:{anx:["Тревога"],self:["Был ли ты сегодня собой?"],honest:["Честно о себе","Одна фраза: что ты на самом деле чувствовал сегодня?"],unsaid:["Что хотел сказать, но не сказал","Необязательно. Иногда достаточно просто записать."],sleep:["Сон"],screen:["Время в телефоне"],sport:["Спорт"],study:["Учёба"],qstep:["Шаг к квесту"],read:["Чтение"]},
+  hours:"ч",
+  levels:["Пролог","Завязка","Первый шаг","Поиск","Испытание","Перелом","Рост","Опора","Свет","Главный герой"],
+  prompts:["Тебе сейчас скучно или неуютно?","Где ты сегодня был собой больше всего?","Что ты хотел сказать, но не сказал?","Кому ты мог бы сказать одну честную вещь?","Что ты сделал вместо ленты и что запомнилось?","Ты сейчас бежишь к чему-то или от чего-то?","Что в тебе сейчас прокачивается?","Если бы этот день был серией, как бы она называлась?","Что ты держишь в себе, потому что «так проще»?","Где сегодня горела твоя свечка, а где погасла?"],
+  facts:["Нам кажется, что все замечают наши промахи. В эксперименте Корнелла студенты в нелепой футболке думали, что её заметила половина людей в комнате. На деле — примерно четверть.","После разговора с новым человеком мы почти всегда думаем, что понравились ему меньше, чем на самом деле. Психологи назвали это «разрывом симпатии».","В эксперименте Вирджинского университета многие предпочли ударить себя током, лишь бы не сидеть 6–15 минут наедине со своими мыслями: две трети мужчин и четверть женщин.","Пассажиры чикагских электричек были уверены, что разговор с незнакомцем выйдет неловким. Те, кого попросили всё-таки заговорить, доехали в лучшем настроении, чем те, кто молчал.","После бессонной ночи часть мозга, отвечающая за тревогу и страх, реагировала на неприятные картинки примерно на 60% сильнее. Поэтому после недосыпа всё кажется хуже, чем есть.","В исследовании 2010 года на то, чтобы действие стало привычкой, у разных людей уходило от 18 до 254 дней. И один пропущенный день почти ничего не портил.","В исследовании на 1,2 млн человек у тех, кто занимался спортом, было примерно на 43% меньше «плохих дней» для психики. Но больше — не значит лучше: лучше всего работали 3–5 тренировок в неделю.","Когда называешь своё чувство словами, мозг реагирует на него спокойнее: в эксперименте UCLA активность миндалины, связанной с тревогой, снижалась."],
+  aiLang:"Russian"
+},
+en: {
+  brand:"Nosce · Meet yourself.", "char.aria":"Character name", defaultName:"Character", lvl:"Level",
+  "tab.today":"Today","tab.week":"Week","tab.quest":"Quest","tab.settings":"Settings",
+  "day.prev":"Previous day","day.next":"Next day","day.todayBtn":"Today","day.todayPrefix":"Today, ","day.xp":"+{x} XP today",
+  "in.title":"Inside","in.sub":"how you are","out.title":"Outside","out.sub":"what you did",
+  mood:"Mood", moods:["rough","meh","okay","good","great"],
+  dayq:"Question of the day","dayq.ph":"One word is enough. You can skip it.",
+  "fact.label":"Fact of the day","fact.src":"Source",
+  "week.links":"Inside ↔ outside","week.comment":"Note on your week","week.ask":"Get a note","week.thinking":"Thinking…",
+  "week.askHint":"Written by AI, but by Nosce's rules: short, human, and based only on what you wrote.",
+  "week.answers":"What you told yourself this week","week.title":"Episode {n}: week of {date}",
+  "week.answersEmpty":"Your answers to the daily questions will gather here. They're worth rereading at the end of the week.",
+  "quest.title":"Main quest","quest.ph":"A big goal, e.g. “Launch Nosce”","quest.stepPh":"New quest step","quest.empty":"Break the quest into steps. Each finished step: +25 XP.","quest.done":"Step done",
+  add:"Add", remove:"Remove",
+  "set.title":"Build your character","set.presets":"Ready-made sets","set.presetsHint":"A set adds the items you don't have yet. You can remove any of them later.",
+  "set.tracking":"What you track","set.addOwn":"Add your own","set.namePh":"Name, e.g. “Anxiety” or “Water”",
+  "set.unitPh":"Unit: h, km, €","set.goalPh":"Number","set.empty":"Nothing yet. Pick a set above or add your own below.","set.max":"Up to 14 items. Remove something first.",
+  "type.bool":"Yes / no","type.scale":"Rating 1–5","type.number":"Number","type.text":"Text",
+  "goal.none":"No goal","goal.ge":"Goal: at least","goal.le":"Goal: at most","goal.geShort":"goal: ≥ ","goal.leShort":"goal: ≤ ",
+  "good.high":"Higher is better","good.low":"Lower is better",
+  "side.in":"inside","side.out":"outside", yes:"Yes", notQuite:"Not really",
+  "scale.low":"1 — barely, 5 — very strong","scale.high":"1 — a little, 5 — a lot",
+  "out.empty":"Nothing here yet. In “Settings” you can pick a set or add your own.","text.ph":"A few words",
+  version:"version","guide.open":"How to use it","guide.skip":"Skip","guide.next":"Next","guide.start":"Start",
+  season:"Season: {m}", episode:"Episode {n}", lvlTo:"to level {n}: {x} XP",
+  "st.local":"Your entries stay on this device only","st.loading":"Loading…","st.slow":"The cloud isn't answering yet; data may be out of date","st.cloud":"Saved to the cloud","st.sync":"Syncing…","st.quota":"Storage is full; this entry wasn't saved","st.noWrite":"No permission to save; keeping it in this browser","st.down":"Cloud unavailable; saving in this browser",
+  "ins.sentence":"On days when {yes}, your mood averaged {a}. On other days: {b}.",
+  "ins.boolIn":"you answered “yes” to “{name}”","ins.boolOut":"you did “{name}”","ins.numGe":"“{name}” was at least {g}","ins.numLe":"“{name}” was at most {g}","ins.scale":"“{name}” was 4–5","ins.text":"you filled in “{name}”",
+  "ins.same":" Almost no difference.","ins.good":" Looks like it works for you.","ins.opp":" Interesting: it's the other way round.",
+  "ins.need":"Links will appear once you have at least 4 days with your mood marked. Days to go: {n}.","ins.flat":"There's enough data, but your days look alike so far. Keep going and links will show up.",
+  "cm.few":"Not much here yet. Fill in at least two days this week and there'll be something to talk about.","cm.off":"Notes are turned off in this page's permissions.","cm.rate":"Too many requests. Try again in a couple of minutes.","cm.err":"Couldn't get a note. Try again later.",
+  help:"It sounds like things are really hard right now. This is better not to carry alone with an app. Talk to someone real: a close person, an adult you trust, or a professional. If your life is in danger, call your local emergency number (112 in Europe). You can find free support lines in your country at findahelpline.com.",
+  lpTag:"A tracker where you're the main character",
+  lpLead:"Note how you feel and what you do. After a week, Nosce shows how one connects to the other: sleep and mood, your phone and loneliness, honesty with yourself and calm.",
+  lpOpen:"Open the app",
+  lpExample:"Example screen",
+  lpQuote:"“Finally said I was tired”",
+  lpHow:"How it works",
+  lpSteps:[["Every day", "Inside and outside", "A couple of taps: mood, whether you were yourself, sleep, phone, your own habits. You decide what to track."], ["Every day", "One question for yourself", "“Are you bored right now, or uncomfortable?” Answer in one word or skip it. Honesty helps your character grow."], ["After a week", "Links and your weekly episode", "Nosce finds what affects how you feel and gathers your answers into an “episode” of your story."]],
+  lpPrinciple:"The person comes first",
+  lpItems:[["Freedom", "Build your character your way: ready-made sets or your own items. Nothing is required."], ["Doesn't play therapist", "If things are really hard, Nosce says so honestly: this is for a real person, and it shows you where to turn."]],
+  lpFacts:"Inside: facts that change how you see things",
+  lpFinal:"Nosce is in an early version. Every entry you make helps it get better.",
+  lpFooter:"Not a substitute for professional help. If your life is in danger, call your local emergency number (112 in Europe).",
+  lpAbout:"About Nosce",
+  rsLabel:"Reset",
+  rsHint:"Deletes all entries: mood, answers, check-ins and weekly notes. Your items, quest and character name stay.",
+  rsBtn:"Reset entries",
+  rsConfirm:"Delete entries for {n} days? This can't be undone.",
+  rsYes:"Yes, delete",
+  rsNo:"Cancel",
+  rsDone:"Entries deleted. A clean page.",
+  rsWorking:"Deleting…",
+  remLabel:"Reminder",
+  remHint:"Pick a time and your phone's calendar will remind you every day.",
+  remBtn:"Add to calendar",
+  remTitle:"Nosce · a minute for yourself",
+  remDesc:"How are you today? Inside and outside.",
+  remDone:"File downloaded. Open it to add the reminder to your calendar.",
+  bkLabel:"Backup",
+  bkHint:"Your entries live only on this device. Save a copy so you don't lose them when you change phones.",
+  bkSave:"Save a copy",
+  bkLoad:"Restore from a copy",
+  bkOk:"Copy restored.",
+  bkBad:"This file doesn't look like a Nosce copy.",
+  pvLink:"Privacy",
+  pvBack:"Back",
+  pvText:["Nosce doesn't collect your data. Everything you write down — mood, answers, check-ins — is stored only in the browser on your device.", "There's no server with your entries, no accounts, no ads and no trackers. We couldn't read your entries even if we wanted to.", "If you clear your browser data or remove the app, your entries are gone. So save a backup in “Settings” from time to time.", "Fonts load from Google Fonts. Google only sees that the page was opened, not what you write.", "Nosce is not a substitute for professional help. If things are really hard, talk to a real person. If your life is in danger, call your local emergency number (112 in Europe)."],
+  nameDef:"[NOS-keh] · Latin for “know”",
+  guide:[["Nosce","More than two thousand years ago, the entrance to Apollo’s temple at Delphi carried the words “Know thyself”. In Latin: Nosce te ipsum. This app is about the same thing, just in your pocket."],["Meet yourself in 7 days","Here, the person comes first. This is your character: it grows when you grow. Tap the name at the top and call it whatever you like."],["Inside and outside","Inside is how you are: your mood and what you feel. Outside is what you did: sleep, phone, habits. Fill in what you want; nothing is required."],["One question a day","Each day there's one question for yourself. Answer in one word or skip it. After a week, the “Week” tab shows links: how what you do affects how you feel."],["Build your character","Choose where to start. You can pick several. You can change everything later in “Settings”."]],
+  presets:{calm:["Calm","anxiety, sleep, phone"],honest:["Honest with yourself","were you yourself, honest about you, what you didn't say"],level:["Level up","sport, study, quest step, sleep"],own:["Your own set","start from a blank page"]},
+  tr:{anx:["Anxiety"],self:["Were you yourself today?"],honest:["Honest about me","One line: what did you really feel today?"],unsaid:["What I wanted to say but didn't","Optional. Sometimes writing it down is enough."],sleep:["Sleep"],screen:["Phone time"],sport:["Sport"],study:["Study"],qstep:["Quest step"],read:["Reading"]},
+  hours:"h",
+  levels:["Prologue","Setup","First step","Search","Trial","Turning point","Growth","Anchor","Light","Main character"],
+  prompts:["Are you bored right now, or uncomfortable?","Where were you most yourself today?","What did you want to say but didn't?","Who could you tell one honest thing?","What did you do instead of scrolling, and what stuck with you?","Are you running towards something right now, or away from it?","What in you is levelling up right now?","If today were an episode, what would it be called?","What are you keeping inside because it's “easier that way”?","Where did your candle burn today, and where did it go out?"],
+  facts:["We think everyone notices our slip-ups. In a Cornell experiment, students in an embarrassing T-shirt guessed half the room had noticed it. In reality, about a quarter had.","After talking to someone new, we almost always think they liked us less than they actually did. Psychologists call this the “liking gap”.","In a University of Virginia experiment, many people chose to give themselves an electric shock rather than sit alone with their thoughts for 6–15 minutes: two thirds of men and a quarter of women.","Chicago commuters were sure that talking to a stranger on the train would be awkward. Those asked to do it anyway arrived in a better mood than those who stayed silent.","After a sleepless night, the part of the brain tied to fear and anxiety reacted about 60% more strongly to unpleasant pictures. That's why everything seems worse when you're short on sleep.","In a 2010 study, turning an action into a habit took people anywhere from 18 to 254 days. And missing a single day barely mattered.","In a study of 1.2 million people, those who exercised had about 43% fewer “bad days” for their mental health. More isn't better, though: 3–5 workouts a week worked best.","When you put a feeling into words, your brain reacts to it more calmly: in a UCLA experiment, activity in the amygdala, linked to anxiety, went down."],
+  aiLang:"English"
+},
+lt: {
+  brand:"Nosce · Pažink save.", "char.aria":"Personažo vardas", defaultName:"Personažas", lvl:"Lygis",
+  "tab.today":"Šiandien","tab.week":"Savaitė","tab.quest":"Misija","tab.settings":"Nustatymai",
+  "day.prev":"Ankstesnė diena","day.next":"Kita diena","day.todayBtn":"Šiandien","day.todayPrefix":"Šiandien, ","day.xp":"+{x} XP per dieną",
+  "in.title":"Viduje","in.sub":"kaip tu","out.title":"Išorėje","out.sub":"ką veikei",
+  mood:"Nuotaika", moods:["sunku","taip sau","normaliai","gerai","puikiai"],
+  dayq:"Dienos klausimas","dayq.ph":"Galima vienu žodžiu. Galima praleisti.",
+  "fact.label":"Dienos faktas","fact.src":"Šaltinis",
+  "week.links":"Ryšiai tarp vidaus ir išorės","week.comment":"Savaitės komentaras","week.ask":"Gauti komentarą","week.thinking":"Galvoju…",
+  "week.askHint":"Rašo DI, bet pagal Nosce taisykles: trumpai, žmogiškai ir tik pagal tavo įrašus.",
+  "week.answers":"Ką sau sakei šią savaitę","week.title":"{n} serija: savaitė nuo {date}",
+  "week.answersEmpty":"Čia susirinks tavo atsakymai į dienos klausimus. Savaitės pabaigoje juos įdomu perskaityti.",
+  "quest.title":"Pagrindinė misija","quest.ph":"Didelis tikslas, pvz.: „Paleisti Nosce“","quest.stepPh":"Naujas misijos žingsnis","quest.empty":"Suskaidyk misiją į žingsnius. Kiekvienas atliktas žingsnis: +25 XP.","quest.done":"Žingsnis atliktas",
+  add:"Pridėti", remove:"Pašalinti",
+  "set.title":"Susikurk savo personažą","set.presets":"Paruošti rinkiniai","set.presetsHint":"Rinkinys prideda punktus, kurių dar neturi. Bet kurį vėliau galima pašalinti.",
+  "set.tracking":"Ką seki","set.addOwn":"Pridėti savo","set.namePh":"Pavadinimas, pvz., „Nerimas“ ar „Vanduo“",
+  "set.unitPh":"Vienetas: val., km, €","set.goalPh":"Skaičius","set.empty":"Kol kas nieko. Pasirink rinkinį viršuje arba pridėk savo žemiau.","set.max":"Daugiausia 14 punktų. Pirma pašalink ką nors.",
+  "type.bool":"Taip / ne","type.scale":"Įvertinimas 1–5","type.number":"Skaičius","type.text":"Tekstas",
+  "goal.none":"Be tikslo","goal.ge":"Tikslas: ne mažiau","goal.le":"Tikslas: ne daugiau","goal.geShort":"tikslas: nuo ","goal.leShort":"tikslas: iki ",
+  "good.high":"Kuo daugiau, tuo geriau","good.low":"Kuo mažiau, tuo geriau",
+  "side.in":"viduje","side.out":"išorėje", yes:"Taip", notQuite:"Ne visai",
+  "scale.low":"1 — beveik nėra, 5 — labai stipriai","scale.high":"1 — mažai, 5 — daug",
+  "out.empty":"Kol kas tuščia. Skiltyje „Nustatymai“ gali pasirinkti rinkinį arba pridėti savo.","text.ph":"Keli žodžiai",
+  version:"versija","guide.open":"Kaip naudotis","guide.skip":"Praleisti","guide.next":"Toliau","guide.start":"Pradėti",
+  season:"Sezonas: {m}", episode:"{n} serija", lvlTo:"iki {n} lygio: {x} XP",
+  "st.local":"Įrašai saugomi tik šiame įrenginyje","st.loading":"Kraunama…","st.slow":"Debesis kol kas neatsako, duomenys gali būti nenaujausi","st.cloud":"Saugoma debesyje","st.sync":"Sinchronizuojama…","st.quota":"Saugykla pilna, įrašas neišsaugotas","st.noWrite":"Nėra teisės įrašyti, saugoma šioje naršyklėje","st.down":"Debesis nepasiekiamas, saugoma šioje naršyklėje",
+  "ins.sentence":"Dienomis, kai {yes}, nuotaika vidutiniškai buvo {a}. Kitomis dienomis — {b}.",
+  "ins.boolIn":"į „{name}“ atsakei „taip“","ins.boolOut":"buvo punktas „{name}“","ins.numGe":"„{name}“ buvo ne mažiau kaip {g}","ins.numLe":"„{name}“ buvo ne daugiau kaip {g}","ins.scale":"„{name}“ buvo 4–5","ins.text":"užpildei „{name}“",
+  "ins.same":" Skirtumo beveik nėra.","ins.good":" Panašu, kad tai tau padeda.","ins.opp":" Įdomu: čia atvirkščiai.",
+  "ins.need":"Ryšiai atsiras, kai susikaups bent 4 dienos su pažymėta nuotaika. Liko: {n}.","ins.flat":"Duomenų jau pakanka, bet dienos kol kas panašios. Žymėk toliau, ir ryšiai atsiras.",
+  "cm.few":"Kol kas mažai įrašų. Užpildyk bent dvi šios savaitės dienas, ir bus apie ką pakalbėti.","cm.off":"Komentarai išjungti puslapio leidimuose.","cm.rate":"Per daug užklausų. Pabandyk po kelių minučių.","cm.err":"Nepavyko gauti komentaro. Pabandyk vėliau.",
+  help:"Atrodo, kad tau dabar tikrai sunku. Su tuo geriau nelikti vienam su programėle. Pasikalbėk su gyvu žmogumi: artimuoju, suaugusiuoju, kuriuo pasitiki, arba specialistu. Jei kyla pavojus gyvybei, skambink 112. Nemokamas pagalbos linijas savo šalyje rasi findahelpline.com.",
+  lpTag:"Programėlė, kurioje pagrindinis herojus — tu",
+  lpLead:"Žymėk, kaip jautiesi ir ką veiki. Po savaitės Nosce parodys, kaip viena susiję su kitu: miegas ir nuotaika, telefonas ir vienatvė, sąžiningumas sau ir ramybė.",
+  lpOpen:"Atidaryti programėlę",
+  lpExample:"Ekrano pavyzdys",
+  lpQuote:"„Pagaliau pasakiau, kad pavargau“",
+  lpHow:"Kaip tai veikia",
+  lpSteps:[["Kasdien", "Viduje ir išorėje", "Keli paspaudimai: nuotaika, ar buvai savimi, miegas, telefonas, tavo įpročiai. Ką sekti, sprendi tu."], ["Kasdien", "Vienas klausimas sau", "„Ar tau dabar nuobodu, ar nejauku?“ Gali atsakyti vienu žodžiu arba praleisti. Už atvirumą personažas auga."], ["Po savaitės", "Ryšiai ir savaitės serija", "Nosce pats randa, kas veikia tavo savijautą, ir surenka tavo atsakymus į tavo istorijos „seriją“."]],
+  lpPrinciple:"Svarbiausias — žmogus",
+  lpItems:[["Laisvė", "Personažą kuri sau: paruošti rinkiniai arba savi punktai. Nieko privalomo."], ["Neapsimeta psichologu", "Jei tau tikrai sunku, Nosce atvirai pasakys: su tuo geriau kreiptis į gyvą žmogų, ir parodys, kur."]],
+  lpFacts:"Viduje — faktai, kurie keičia požiūrį",
+  lpFinal:"Nosce dar ankstyvoje versijoje. Kiekvienas tavo įrašas padeda ją patobulinti.",
+  lpFooter:"Nepakeičia specialisto pagalbos. Jei kyla pavojus gyvybei, skambink 112.",
+  lpAbout:"Apie Nosce",
+  rsLabel:"Atstatymas",
+  rsHint:"Ištrina visus įrašus: nuotaiką, atsakymus, žymes ir savaitės komentarus. Punktai, misija ir personažo vardas liks.",
+  rsBtn:"Ištrinti įrašus",
+  rsConfirm:"Ištrinti {n} d. įrašus? Atkurti nebus galima.",
+  rsYes:"Taip, ištrinti",
+  rsNo:"Atšaukti",
+  rsDone:"Įrašai ištrinti. Švarus lapas.",
+  rsWorking:"Trinama…",
+  remLabel:"Priminimas",
+  remHint:"Pasirink laiką, ir telefono kalendorius primins kasdien.",
+  remBtn:"Pridėti į kalendorių",
+  remTitle:"Nosce · minutė sau",
+  remDesc:"Kaip tu šiandien? Viduje ir išorėje.",
+  remDone:"Failas atsisiųstas. Atidaryk jį, kad pridėtum priminimą į kalendorių.",
+  bkLabel:"Atsarginė kopija",
+  bkHint:"Įrašai saugomi tik šiame įrenginyje. Išsaugok kopiją, kad jų neprarastum pakeitęs telefoną.",
+  bkSave:"Išsaugoti kopiją",
+  bkLoad:"Atkurti iš kopijos",
+  bkOk:"Kopija atkurta.",
+  bkBad:"Šis failas nepanašus į Nosce kopiją.",
+  pvLink:"Privatumas",
+  pvBack:"Atgal",
+  pvText:["Nosce nerenka tavo duomenų. Viskas, ką užrašai — nuotaika, atsakymai, žymės, — saugoma tik naršyklėje tavo įrenginyje.", "Neturime serverio su tavo įrašais, nėra paskyrų, reklamų ir sekiklių. Net jei norėtume, tavo įrašų perskaityti negalėtume.", "Jei išvalysi naršyklės duomenis arba ištrinsi programėlę, įrašai dings. Todėl kartais išsaugok atsarginę kopiją skiltyje „Nustatymai“.", "Šriftai įkeliami iš Google Fonts. Google mato tik tai, kad puslapis atidarytas, bet ne tavo įrašus.", "Nosce nepakeičia specialisto pagalbos. Jei tau labai sunku, pasikalbėk su gyvu žmogumi. Jei kyla pavojus gyvybei, skambink 112."],
+  nameDef:"[nòske] · lotyniškai „pažink“",
+  guide:[["Nosce","Daugiau nei prieš du tūkstančius metų virš įėjimo į Apolono šventyklą Delfuose buvo užrašyta: „Pažink save“. Lotyniškai — Nosce te ipsum. Ši programėlė apie tą patį, tik tavo kišenėje."],["Pažink save per 7 dienas","Čia svarbiausias — žmogus. Tai tavo personažas: jis auga, kai augi tu. Paspausk vardą viršuje ir pavadink jį kaip nori."],["Viduje ir išorėje","Viduje — kaip tu: nuotaika ir tai, ką jauti. Išorėje — ką veikei: miegas, telefonas, įpročiai. Pildyk, ką nori, privalomų dalykų nėra."],["Vienas klausimas per dieną","Kasdien tavęs laukia vienas klausimas sau. Gali atsakyti vienu žodžiu arba praleisti. Po savaitės skiltyje „Savaitė“ atsiras ryšiai: kaip tai, ką darai, veikia tai, kaip jautiesi."],["Susikurk personažą","Pasirink, nuo ko pradėti. Galima kelis. Vėliau viską pakeisi skiltyje „Nustatymai“."]],
+  presets:{calm:["Ramybė","nerimas, miegas, telefonas"],honest:["Sąžiningai su savimi","ar buvai savimi, atvirai apie save, ko nepasakei"],level:["Tobulėjimas","sportas, mokslai, misijos žingsnis, miegas"],own:["Savas rinkinys","pradėti nuo švaraus lapo"]},
+  tr:{anx:["Nerimas"],self:["Ar šiandien buvai savimi?"],honest:["Atvirai apie save","Vienas sakinys: ką iš tikrųjų jautei šiandien?"],unsaid:["Ką norėjau pasakyti, bet nepasakiau","Nebūtina. Kartais pakanka tiesiog užrašyti."],sleep:["Miegas"],screen:["Laikas telefone"],sport:["Sportas"],study:["Mokslai"],qstep:["Misijos žingsnis"],read:["Skaitymas"]},
+  hours:"val.",
+  levels:["Prologas","Užuomazga","Pirmas žingsnis","Paieškos","Išbandymas","Lūžis","Augimas","Atrama","Šviesa","Pagrindinis herojus"],
+  prompts:["Ar tau dabar nuobodu, ar nejauku?","Kur šiandien labiausiai buvai savimi?","Ką norėjai pasakyti, bet nepasakei?","Kam galėtum pasakyti vieną atvirą dalyką?","Ką veikei vietoj naršymo telefone ir kas įsiminė?","Ar dabar bėgi link kažko, ar nuo kažko?","Kas tavyje dabar stiprėja?","Jei ši diena būtų serija, kaip ji vadintųsi?","Ką laikai savyje, nes „taip paprasčiau“?","Kur šiandien degė tavo žvakė, o kur užgeso?"],
+  facts:["Mums atrodo, kad visi pastebi mūsų klaidas. Kornelio universiteto eksperimente studentai su juokingais marškinėliais manė, kad juos pastebėjo pusė kambario. Iš tikrųjų — maždaug ketvirtadalis.","Po pokalbio su nauju žmogumi beveik visada manome, kad jam patikome mažiau, nei iš tikrųjų. Psichologai tai vadina „simpatijos spraga“.","Virdžinijos universiteto eksperimente daugelis verčiau trenkė sau elektros smūgį, nei 6–15 minučių sėdėjo vieni su savo mintimis: du trečdaliai vyrų ir ketvirtadalis moterų.","Čikagos traukinių keleiviai buvo tikri, kad pokalbis su nepažįstamuoju bus nejaukus. Tie, kurių paprašė vis tiek prakalbinti, atvažiavo geresnės nuotaikos nei tylėjusieji.","Po nemigos nakties smegenų dalis, susijusi su baime ir nerimu, į nemalonius vaizdus reagavo maždaug 60 % stipriau. Todėl neišsimiegojus viskas atrodo blogiau, nei yra.","2010 m. tyrime tam, kad veiksmas taptų įpročiu, skirtingiems žmonėms prireikė nuo 18 iki 254 dienų. O viena praleista diena beveik nieko negadino.","1,2 mln. žmonių tyrime sportuojantys turėjo maždaug 43 % mažiau „blogų dienų“ psichikai. Bet daugiau nereiškia geriau: geriausiai veikė 3–5 treniruotės per savaitę.","Kai jausmą įvardiji žodžiais, smegenys į jį reaguoja ramiau: UCLA eksperimente su nerimu susijusios migdolinės liaukos aktyvumas sumažėjo."],
+  aiLang:"Lithuanian"
+},
+es: {
+  brand:"Nosce · Conócete.", "char.aria":"Nombre del personaje", defaultName:"Personaje", lvl:"Nivel",
+  "tab.today":"Hoy","tab.week":"Semana","tab.quest":"Misión","tab.settings":"Ajustes",
+  "day.prev":"Día anterior","day.next":"Día siguiente","day.todayBtn":"Hoy","day.todayPrefix":"Hoy, ","day.xp":"+{x} XP hoy",
+  "in.title":"Dentro","in.sub":"cómo estás","out.title":"Fuera","out.sub":"qué hiciste",
+  mood:"Ánimo", moods:["mal","regular","normal","bien","genial"],
+  dayq:"Pregunta del día","dayq.ph":"Basta con una palabra. Puedes saltarla.",
+  "fact.label":"Dato del día","fact.src":"Fuente",
+  "week.links":"Dentro ↔ fuera","week.comment":"Comentario de la semana","week.ask":"Recibir comentario","week.thinking":"Pensando…",
+  "week.askHint":"Lo escribe una IA, pero con las reglas de Nosce: breve, humano y solo a partir de lo que escribiste.",
+  "week.answers":"Lo que te dijiste esta semana","week.title":"Episodio {n}: semana del {date}",
+  "week.answersEmpty":"Aquí se reunirán tus respuestas a las preguntas del día. Vale la pena releerlas al final de la semana.",
+  "quest.title":"Misión principal","quest.ph":"Una gran meta, p. ej.: «Lanzar Nosce»","quest.stepPh":"Nuevo paso de la misión","quest.empty":"Divide la misión en pasos. Cada paso cumplido: +25 XP.","quest.done":"Paso cumplido",
+  add:"Añadir", remove:"Quitar",
+  "set.title":"Crea tu personaje","set.presets":"Conjuntos listos","set.presetsHint":"Un conjunto añade los elementos que aún no tienes. Luego puedes quitar cualquiera.",
+  "set.tracking":"Lo que registras","set.addOwn":"Añadir lo tuyo","set.namePh":"Nombre, p. ej. «Ansiedad» o «Agua»",
+  "set.unitPh":"Unidad: h, km, €","set.goalPh":"Número","set.empty":"Aún nada. Elige un conjunto arriba o añade lo tuyo abajo.","set.max":"Máximo 14 elementos. Quita algo primero.",
+  "type.bool":"Sí / no","type.scale":"Nota 1–5","type.number":"Número","type.text":"Texto",
+  "goal.none":"Sin meta","goal.ge":"Meta: al menos","goal.le":"Meta: como máximo","goal.geShort":"meta: ≥ ","goal.leShort":"meta: ≤ ",
+  "good.high":"Cuanto más alto, mejor","good.low":"Cuanto más bajo, mejor",
+  "side.in":"dentro","side.out":"fuera", yes:"Sí", notQuite:"No del todo",
+  "scale.low":"1 — casi nada, 5 — muy fuerte","scale.high":"1 — poco, 5 — mucho",
+  "out.empty":"Aquí aún no hay nada. En «Ajustes» puedes elegir un conjunto o añadir lo tuyo.","text.ph":"Unas palabras",
+  version:"versión","guide.open":"Cómo usarlo","guide.skip":"Saltar","guide.next":"Siguiente","guide.start":"Empezar",
+  season:"Temporada: {m}", episode:"Episodio {n}", lvlTo:"hasta el nivel {n}: {x} XP",
+  "st.local":"Tus entradas se quedan solo en este dispositivo","st.loading":"Cargando…","st.slow":"La nube aún no responde; los datos pueden no estar al día","st.cloud":"Se guarda en la nube","st.sync":"Sincronizando…","st.quota":"El almacenamiento está lleno; esta entrada no se guardó","st.noWrite":"Sin permiso para guardar; se guarda en este navegador","st.down":"La nube no está disponible; se guarda en este navegador",
+  "ins.sentence":"Los días en que {yes}, tu ánimo medio fue {a}. Los demás días: {b}.",
+  "ins.boolIn":"respondiste «sí» a «{name}»","ins.boolOut":"hiciste «{name}»","ins.numGe":"«{name}» fue al menos {g}","ins.numLe":"«{name}» fue como máximo {g}","ins.scale":"«{name}» estuvo en 4–5","ins.text":"rellenaste «{name}»",
+  "ins.same":" Casi no hay diferencia.","ins.good":" Parece que te funciona.","ins.opp":" Curioso: aquí es al revés.",
+  "ins.need":"Las relaciones aparecerán cuando tengas al menos 4 días con el ánimo marcado. Faltan: {n}.","ins.flat":"Ya hay datos suficientes, pero de momento tus días se parecen. Sigue marcando y aparecerán.",
+  "cm.few":"Aún hay pocas entradas. Rellena al menos dos días de esta semana y habrá algo de qué hablar.","cm.off":"Los comentarios están desactivados en los permisos de la página.","cm.rate":"Demasiadas solicitudes. Inténtalo en un par de minutos.","cm.err":"No se pudo obtener el comentario. Inténtalo más tarde.",
+  help:"Parece que ahora mismo lo estás pasando muy mal. Esto es mejor no cargarlo a solas con una app. Habla con alguien de carne y hueso: una persona cercana, un adulto de confianza o un profesional. Si tu vida corre peligro, llama al 112. Puedes encontrar líneas de ayuda gratuitas en tu país en findahelpline.com.",
+  lpTag:"Un tracker donde el protagonista eres tú",
+  lpLead:"Apunta cómo te sientes y qué haces. Tras una semana, Nosce te muestra cómo se relaciona una cosa con otra: el sueño y el ánimo, el móvil y la soledad, la sinceridad contigo y la calma.",
+  lpOpen:"Abrir la app",
+  lpExample:"Pantalla de ejemplo",
+  lpQuote:"«Por fin dije que estaba cansado»",
+  lpHow:"Cómo funciona",
+  lpSteps:[["Cada día", "Dentro y fuera", "Un par de toques: ánimo, si fuiste tú mismo, sueño, móvil, tus hábitos. Tú decides qué registrar."], ["Cada día", "Una pregunta para ti", "«¿Te aburres ahora mismo o te sientes incómodo?» Responde con una palabra o sáltala. La sinceridad hace crecer a tu personaje."], ["Tras una semana", "Relaciones y episodio semanal", "Nosce encuentra qué influye en cómo te sientes y reúne tus respuestas en un «episodio» de tu historia."]],
+  lpPrinciple:"La persona es lo primero",
+  lpItems:[["Libertad", "Crea tu personaje a tu manera: conjuntos listos o elementos propios. Nada es obligatorio."], ["No se hace pasar por psicólogo", "Si lo estás pasando muy mal, Nosce te lo dirá con sinceridad: esto es para una persona real, y te mostrará a dónde acudir."]],
+  lpFacts:"Dentro: datos que cambian tu forma de ver las cosas",
+  lpFinal:"Nosce está en una versión temprana. Cada entrada tuya ayuda a mejorarlo.",
+  lpFooter:"No sustituye la ayuda profesional. Si tu vida corre peligro, llama al 112.",
+  lpAbout:"Sobre Nosce",
+  rsLabel:"Reiniciar",
+  rsHint:"Borra todas las entradas: ánimo, respuestas, marcas y comentarios semanales. Tus elementos, la misión y el nombre del personaje se quedan.",
+  rsBtn:"Borrar entradas",
+  rsConfirm:"¿Borrar las entradas de {n} días? No se puede deshacer.",
+  rsYes:"Sí, borrar",
+  rsNo:"Cancelar",
+  rsDone:"Entradas borradas. Página en blanco.",
+  rsWorking:"Borrando…",
+  remLabel:"Recordatorio",
+  remHint:"Elige una hora y el calendario de tu móvil te lo recordará cada día.",
+  remBtn:"Añadir al calendario",
+  remTitle:"Nosce · un minuto para ti",
+  remDesc:"¿Cómo estás hoy? Dentro y fuera.",
+  remDone:"Archivo descargado. Ábrelo para añadir el recordatorio a tu calendario.",
+  bkLabel:"Copia de seguridad",
+  bkHint:"Tus entradas solo están en este dispositivo. Guarda una copia para no perderlas si cambias de móvil.",
+  bkSave:"Guardar copia",
+  bkLoad:"Restaurar copia",
+  bkOk:"Copia restaurada.",
+  bkBad:"Este archivo no parece una copia de Nosce.",
+  pvLink:"Privacidad",
+  pvBack:"Volver",
+  pvText:["Nosce no recoge tus datos. Todo lo que escribes — ánimo, respuestas, marcas — se guarda solo en el navegador de tu dispositivo.", "No hay ningún servidor con tus entradas, ni cuentas, ni anuncios, ni rastreadores. Aunque quisiéramos, no podríamos leer tus entradas.", "Si borras los datos del navegador o eliminas la app, tus entradas desaparecen. Por eso, guarda de vez en cuando una copia en «Ajustes».", "Las fuentes se cargan desde Google Fonts. Google solo ve que se abrió la página, no lo que escribes.", "Nosce no sustituye la ayuda profesional. Si lo estás pasando muy mal, habla con una persona de carne y hueso. Si tu vida corre peligro, llama al 112."],
+  nameDef:"[NÓS-ke] · latín, «conoce»",
+  guide:[["Nosce","Hace más de dos mil años, sobre la entrada del templo de Apolo en Delfos, estaba escrito: «Conócete a ti mismo». En latín: Nosce te ipsum. Esta app trata de lo mismo, pero en tu bolsillo."],["Conócete en 7 días","Aquí la persona es lo primero. Este es tu personaje: crece cuando creces tú. Toca el nombre de arriba y llámalo como quieras."],["Dentro y fuera","Dentro es cómo estás: tu ánimo y lo que sientes. Fuera es lo que hiciste: sueño, móvil, hábitos. Rellena lo que quieras; nada es obligatorio."],["Una pregunta al día","Cada día te espera una pregunta para ti. Puedes responder con una palabra o saltarla. Tras una semana, en «Semana» verás relaciones: cómo lo que haces influye en cómo te sientes."],["Crea tu personaje","Elige por dónde empezar. Puedes elegir varios. Luego puedes cambiarlo todo en «Ajustes»."]],
+  presets:{calm:["Calma","ansiedad, sueño, móvil"],honest:["Honestidad contigo","si fuiste tú mismo, sincero sobre ti, lo que no dijiste"],level:["Subir de nivel","deporte, estudio, paso de la misión, sueño"],own:["Tu propio conjunto","empezar desde cero"]},
+  tr:{anx:["Ansiedad"],self:["¿Fuiste tú mismo hoy?"],honest:["Sincero sobre mí","Una frase: ¿qué sentiste de verdad hoy?"],unsaid:["Lo que quise decir y no dije","Opcional. A veces basta con escribirlo."],sleep:["Sueño"],screen:["Tiempo en el móvil"],sport:["Deporte"],study:["Estudio"],qstep:["Paso de la misión"],read:["Lectura"]},
+  hours:"h",
+  levels:["Prólogo","Planteamiento","Primer paso","Búsqueda","Prueba","Punto de giro","Crecimiento","Apoyo","Luz","Protagonista"],
+  prompts:["¿Te aburres ahora mismo o te sientes incómodo?","¿Dónde fuiste más tú mismo hoy?","¿Qué quisiste decir y no dijiste?","¿A quién podrías decirle una cosa sincera?","¿Qué hiciste en lugar de mirar el móvil y qué recuerdas?","¿Ahora mismo corres hacia algo o huyes de algo?","¿Qué está subiendo de nivel en ti ahora?","Si hoy fuera un episodio, ¿cómo se llamaría?","¿Qué guardas dentro porque «así es más fácil»?","¿Dónde ardió hoy tu vela y dónde se apagó?"],
+  facts:["Creemos que todos notan nuestros fallos. En un experimento de Cornell, estudiantes con una camiseta vergonzosa creían que la había visto la mitad de la sala. En realidad, fue más o menos una cuarta parte.","Después de hablar con alguien nuevo, casi siempre creemos que le caímos peor de lo que en realidad le caímos. Los psicólogos lo llaman la «brecha de simpatía».","En un experimento de la Universidad de Virginia, muchos prefirieron darse una descarga eléctrica antes que pasar 6–15 minutos a solas con sus pensamientos: dos tercios de los hombres y una cuarta parte de las mujeres.","Los pasajeros de los trenes de Chicago estaban seguros de que hablar con un desconocido sería incómodo. Los que lo hicieron de todos modos llegaron de mejor humor que los que se quedaron callados.","Tras una noche sin dormir, la parte del cerebro ligada al miedo y la ansiedad reaccionó cerca de un 60 % más ante imágenes desagradables. Por eso, cuando duermes poco, todo parece peor de lo que es.","En un estudio de 2010, convertir una acción en hábito llevó entre 18 y 254 días según la persona. Y saltarse un día apenas importaba.","En un estudio con 1,2 millones de personas, quienes hacían deporte tuvieron cerca de un 43 % menos de «días malos» para su salud mental. Pero más no es mejor: lo que mejor funcionó fueron 3–5 entrenamientos por semana.","Cuando pones un sentimiento en palabras, el cerebro reacciona con más calma: en un experimento de UCLA, bajó la actividad de la amígdala, ligada a la ansiedad."],
+  aiLang:"Spanish"
+}
+};
+Object.assign(I18N, {
+fr: {
+  brand:"Nosce · Rencontre-toi.", "char.aria":"Nom du personnage", defaultName:"Personnage", lvl:"Niveau",
+  "tab.today":"Aujourd'hui","tab.week":"Semaine","tab.quest":"Quête","tab.settings":"Réglages",
+  "day.prev":"Jour précédent","day.next":"Jour suivant","day.todayBtn":"Aujourd'hui","day.todayPrefix":"Aujourd'hui, ","day.xp":"+{x} XP aujourd'hui",
+  "in.title":"Dedans","in.sub":"comment tu vas","out.title":"Dehors","out.sub":"ce que tu as fait",
+  mood:"Humeur", moods:["dur","bof","ça va","bien","super"],
+  dayq:"Question du jour","dayq.ph":"Un mot suffit. Tu peux passer.",
+  "fact.label":"Le fait du jour","fact.src":"Source",
+  "week.links":"Dedans ↔ dehors","week.comment":"Mot de la semaine","week.ask":"Recevoir un mot","week.thinking":"Je réfléchis…",
+  "week.askHint":"Écrit par une IA, mais selon les règles de Nosce : court, humain et seulement à partir de ce que tu as écrit.",
+  "week.answers":"Ce que tu t'es dit cette semaine","week.title":"Épisode {n} : semaine du {date}",
+  "week.answersEmpty":"Tes réponses aux questions du jour se rassembleront ici. Ça vaut la peine de les relire en fin de semaine.",
+  "quest.title":"Quête principale","quest.ph":"Un grand objectif, par ex. « Lancer Nosce »","quest.stepPh":"Nouvelle étape","quest.empty":"Découpe la quête en étapes. Chaque étape réussie : +25 XP.","quest.done":"Étape faite",
+  add:"Ajouter", remove:"Retirer",
+  "set.title":"Crée ton personnage","set.presets":"Ensembles prêts","set.presetsHint":"Un ensemble ajoute les éléments que tu n'as pas encore. Tu pourras en retirer n'importe lequel.",
+  "set.tracking":"Ce que tu suis","set.addOwn":"Ajouter le tien","set.namePh":"Nom, par ex. « Anxiété » ou « Eau »",
+  "set.unitPh":"Unité : h, km, €","set.goalPh":"Nombre","set.empty":"Rien pour l'instant. Choisis un ensemble ci-dessus ou ajoute le tien ci-dessous.","set.max":"14 éléments au maximum. Retire-en un d'abord.",
+  "type.bool":"Oui / non","type.scale":"Note 1–5","type.number":"Nombre","type.text":"Texte",
+  "goal.none":"Sans objectif","goal.ge":"Objectif : au moins","goal.le":"Objectif : au plus","goal.geShort":"objectif : ≥ ","goal.leShort":"objectif : ≤ ",
+  "good.high":"Plus c'est haut, mieux c'est","good.low":"Plus c'est bas, mieux c'est",
+  "side.in":"dedans","side.out":"dehors", yes:"Oui", notQuite:"Pas vraiment",
+  "scale.low":"1 — presque rien, 5 — très fort","scale.high":"1 — peu, 5 — beaucoup",
+  "out.empty":"Rien ici pour l'instant. Dans « Réglages », tu peux choisir un ensemble ou ajouter le tien.","text.ph":"Quelques mots",
+  version:"version","guide.open":"Comment l'utiliser","guide.skip":"Passer","guide.next":"Suivant","guide.start":"Commencer",
+  season:"Saison : {m}", episode:"Épisode {n}", lvlTo:"jusqu'au niveau {n} : {x} XP",
+  "st.local":"Tes entrées restent seulement sur cet appareil","st.loading":"Chargement…","st.slow":"Le cloud ne répond pas encore ; les données peuvent ne pas être à jour","st.cloud":"Enregistré dans le cloud","st.sync":"Synchronisation…","st.quota":"Le stockage est plein ; cette entrée n'a pas été enregistrée","st.noWrite":"Pas le droit d'enregistrer ; gardé dans ce navigateur","st.down":"Cloud indisponible ; enregistré dans ce navigateur",
+  "ins.sentence":"Les jours où {yes}, ton humeur moyenne était de {a}. Les autres jours : {b}.",
+  "ins.boolIn":"tu as répondu « oui » à « {name} »","ins.boolOut":"tu as fait « {name} »","ins.numGe":"« {name} » était d'au moins {g}","ins.numLe":"« {name} » était d'au plus {g}","ins.scale":"« {name} » était à 4–5","ins.text":"tu as rempli « {name} »",
+  "ins.same":" Presque aucune différence.","ins.good":" On dirait que ça te réussit.","ins.opp":" Curieux : ici c'est l'inverse.",
+  "ins.need":"Les liens apparaîtront quand tu auras au moins 4 jours avec ton humeur notée. Encore : {n}.","ins.flat":"Il y a assez de données, mais tes jours se ressemblent pour l'instant. Continue et les liens apparaîtront.",
+  "cm.few":"Il y a encore peu d'entrées. Remplis au moins deux jours cette semaine et on aura de quoi parler.","cm.off":"Les mots sont désactivés dans les autorisations de la page.","cm.rate":"Trop de demandes. Réessaie dans quelques minutes.","cm.err":"Impossible d'obtenir un mot. Réessaie plus tard.",
+  help:"On dirait que c'est vraiment dur en ce moment. C'est mieux de ne pas porter ça seul avec une appli. Parle à quelqu'un de réel : un proche, un adulte de confiance ou un professionnel. Si ta vie est en danger, appelle le numéro d'urgence local (112 en Europe). Tu trouveras des lignes d'écoute gratuites dans ton pays sur findahelpline.com.",
+  lpTag:"Un tracker où le personnage principal, c'est toi",lpLead:"Note comment tu te sens et ce que tu fais. Au bout d'une semaine, Nosce te montre comment l'un est lié à l'autre : le sommeil et l'humeur, le téléphone et la solitude, l'honnêteté avec soi et le calme.",lpOpen:"Ouvrir l'appli",lpExample:"Exemple d'écran",lpQuote:"« J'ai enfin dit que j'étais fatigué »",lpHow:"Comment ça marche",
+  lpSteps:[["Chaque jour","Dedans et dehors","Quelques gestes : humeur, si tu as été toi-même, sommeil, téléphone, tes habitudes. C'est toi qui choisis quoi suivre."],["Chaque jour","Une question pour toi","« Tu t'ennuies là, ou tu es mal à l'aise ? » Réponds en un mot ou passe. L'honnêteté fait grandir ton personnage."],["Après une semaine","Liens et épisode de la semaine","Nosce trouve ce qui influence ton état et rassemble tes réponses en un « épisode » de ton histoire."]],
+  lpPrinciple:"La personne d'abord",lpItems:[["Liberté","Crée ton personnage à ta façon : ensembles prêts ou éléments à toi. Rien n'est obligatoire."],["Ne joue pas au psy","Si c'est vraiment dur, Nosce te le dira franchement : c'est pour une vraie personne, et il te montrera vers qui te tourner."]],
+  lpFacts:"Dedans : des faits qui changent ton regard",lpFinal:"Nosce en est à ses débuts. Chacune de tes entrées aide à l'améliorer.",lpFooter:"Ne remplace pas l'aide d'un professionnel. Si ta vie est en danger, appelle le numéro d'urgence local (112 en Europe).",lpAbout:"À propos de Nosce",
+  rsLabel:"Réinitialiser",rsHint:"Supprime toutes les entrées : humeur, réponses, cases cochées et mots de la semaine. Tes éléments, ta quête et le nom du personnage restent.",rsBtn:"Effacer les entrées",rsConfirm:"Supprimer les entrées de {n} jours ? C'est irréversible.",rsYes:"Oui, supprimer",rsNo:"Annuler",rsDone:"Entrées supprimées. Page blanche.",rsWorking:"Suppression…",
+  remLabel:"Rappel",remHint:"Choisis une heure et le calendrier de ton téléphone te le rappellera chaque jour.",remBtn:"Ajouter au calendrier",remTitle:"Nosce · une minute pour toi",remDesc:"Comment tu vas aujourd'hui ? Dedans et dehors.",remDone:"Fichier téléchargé. Ouvre-le pour ajouter le rappel à ton calendrier.",
+  bkLabel:"Sauvegarde",bkHint:"Tes entrées ne vivent que sur cet appareil. Garde une copie pour ne pas les perdre en changeant de téléphone.",bkSave:"Enregistrer une copie",bkLoad:"Restaurer une copie",bkOk:"Copie restaurée.",bkBad:"Ce fichier ne ressemble pas à une copie de Nosce.",
+  pvLink:"Confidentialité",pvBack:"Retour",
+  pvText:["Nosce ne collecte pas tes données. Tout ce que tu notes — humeur, réponses, cases cochées — est stocké uniquement dans le navigateur de ton appareil.","Il n'y a ni serveur avec tes entrées, ni comptes, ni publicité, ni traceurs. Même si on le voulait, on ne pourrait pas lire tes entrées.","Si tu effaces les données du navigateur ou supprimes l'appli, tes entrées disparaissent. Alors fais de temps en temps une sauvegarde dans « Réglages ».","Les polices viennent de Google Fonts. Google voit seulement que la page a été ouverte, pas ce que tu écris.","Nosce ne remplace pas l'aide d'un professionnel. Si c'est vraiment dur, parle à une vraie personne. Si ta vie est en danger, appelle le numéro d'urgence local (112 en Europe)."],
+  nameDef:"[NOS-ké] · en latin, « connais »",
+  guide:[["Nosce","Il y a plus de deux mille ans, à l'entrée du temple d'Apollon à Delphes, on pouvait lire : « Connais-toi toi-même ». En latin : Nosce te ipsum. Cette appli parle de la même chose, mais dans ta poche."],["Rencontre-toi en 7 jours","Ici, la personne passe d'abord. Voici ton personnage : il grandit quand tu grandis. Touche le nom en haut et appelle-le comme tu veux."],["Dedans et dehors","Dedans, c'est comment tu vas : ton humeur et ce que tu ressens. Dehors, c'est ce que tu as fait : sommeil, téléphone, habitudes. Remplis ce que tu veux, rien n'est obligatoire."],["Une question par jour","Chaque jour, une question t'attend. Réponds en un mot ou passe. Après une semaine, l'onglet « Semaine » montre les liens : comment ce que tu fais influence ce que tu ressens."],["Crée ton personnage","Choisis par où commencer. Tu peux en prendre plusieurs. Tout se change ensuite dans « Réglages »."]],
+  presets:{calm:["Calme","anxiété, sommeil, téléphone"],honest:["Honnête avec soi","as-tu été toi-même, honnête sur toi, ce que tu n'as pas dit"],level:["Monter de niveau","sport, études, étape de quête, sommeil"],own:["Ton propre ensemble","partir d'une page blanche"]},
+  tr:{anx:["Anxiété"],self:["As-tu été toi-même aujourd'hui ?"],honest:["Honnête sur moi","Une phrase : qu'as-tu vraiment ressenti aujourd'hui ?"],unsaid:["Ce que je voulais dire sans le dire","Facultatif. Parfois, l'écrire suffit."],sleep:["Sommeil"],screen:["Temps sur le téléphone"],sport:["Sport"],study:["Études"],qstep:["Étape de quête"],read:["Lecture"]},
+  hours:"h",
+  levels:["Prologue","Exposition","Premier pas","Recherche","Épreuve","Tournant","Croissance","Appui","Lumière","Personnage principal"],
+  prompts:["Tu t'ennuies là, ou tu es mal à l'aise ?","Où as-tu été le plus toi-même aujourd'hui ?","Qu'as-tu voulu dire sans le dire ?","À qui pourrais-tu dire une chose sincère ?","Qu'as-tu fait au lieu de scroller, et qu'est-ce qui t'est resté ?","En ce moment, tu cours vers quelque chose ou tu fuis quelque chose ?","Qu'est-ce qui monte de niveau en toi en ce moment ?","Si aujourd'hui était un épisode, comment s'appellerait-il ?","Qu'est-ce que tu gardes pour toi parce que « c'est plus simple » ?","Où ta bougie a-t-elle brûlé aujourd'hui, et où s'est-elle éteinte ?"],
+  facts:["On croit que tout le monde remarque nos maladresses. Dans une expérience à Cornell, des étudiants portant un T-shirt gênant pensaient que la moitié de la salle l'avait vu. En réalité, environ un quart.","Après avoir parlé à quelqu'un de nouveau, on pense presque toujours lui avoir moins plu qu'en réalité. Les psychologues appellent ça le « liking gap ».","Dans une expérience de l'Université de Virginie, beaucoup ont préféré s'infliger une décharge électrique plutôt que rester 6 à 15 minutes seuls avec leurs pensées : deux tiers des hommes et un quart des femmes.","Des voyageurs des trains de Chicago étaient sûrs que parler à un inconnu serait gênant. Ceux qu'on a poussés à le faire sont arrivés de meilleure humeur que ceux restés silencieux.","Après une nuit blanche, la partie du cerveau liée à la peur et à l'anxiété réagissait environ 60 % plus fort aux images désagréables. C'est pour ça que tout semble pire quand on manque de sommeil.","Dans une étude de 2010, transformer une action en habitude prenait de 18 à 254 jours selon les personnes. Et sauter un jour ne changeait presque rien.","Dans une étude sur 1,2 million de personnes, ceux qui faisaient du sport avaient environ 43 % de « mauvais jours » en moins pour leur santé mentale. Mais plus n'est pas mieux : 3 à 5 séances par semaine marchaient le mieux.","Quand tu mets des mots sur un sentiment, ton cerveau y réagit plus calmement : dans une expérience de l'UCLA, l'activité de l'amygdale, liée à l'anxiété, diminuait."],
+  aiLang:"French"
+},
+zh: {
+  brand:"Nosce · 遇见自己。", "char.aria":"角色名", defaultName:"角色", lvl:"等级",
+  "tab.today":"今天","tab.week":"本周","tab.quest":"任务","tab.settings":"设置",
+  "day.prev":"前一天","day.next":"后一天","day.todayBtn":"今天","day.todayPrefix":"今天，","day.xp":"今天 +{x} XP",
+  "in.title":"内在","in.sub":"你怎么样","out.title":"外在","out.sub":"你做了什么",
+  mood:"心情", moods:["很难","一般般","还行","不错","超棒"],
+  dayq:"今日问题","dayq.ph":"一个词就够了，也可以跳过。",
+  "fact.label":"今日知识","fact.src":"来源",
+  "week.links":"内在 ↔ 外在","week.comment":"本周寄语","week.ask":"获取寄语","week.thinking":"思考中…",
+  "week.askHint":"由 AI 撰写，但遵守 Nosce 的规则：简短、有人情味，只依据你写下的内容。",
+  "week.answers":"这周你对自己说了什么","week.title":"第 {n} 集：{date} 起的一周",
+  "week.answersEmpty":"你对每日问题的回答会汇集在这里。周末重读一遍很有意思。",
+  "quest.title":"主线任务","quest.ph":"一个大目标，例如：「发布 Nosce」","quest.stepPh":"新的任务步骤","quest.empty":"把任务拆成步骤。每完成一步：+25 XP。","quest.done":"步骤完成",
+  add:"添加", remove:"移除",
+  "set.title":"打造你的角色","set.presets":"现成组合","set.presetsHint":"组合只会添加你还没有的项目。之后任何一项都可以移除。",
+  "set.tracking":"你在记录的内容","set.addOwn":"添加自己的","set.namePh":"名称，例如「焦虑」或「喝水」",
+  "set.unitPh":"单位：小时、公里、€","set.goalPh":"数字","set.empty":"还什么都没有。在上面选一个组合，或在下面添加自己的。","set.max":"最多 14 项。请先移除一项。",
+  "type.bool":"是 / 否","type.scale":"评分 1–5","type.number":"数字","type.text":"文字",
+  "goal.none":"无目标","goal.ge":"目标：至少","goal.le":"目标：至多","goal.geShort":"目标：≥ ","goal.leShort":"目标：≤ ",
+  "good.high":"越高越好","good.low":"越低越好",
+  "side.in":"内在","side.out":"外在", yes:"是", notQuite:"不太是",
+  "scale.low":"1 — 几乎没有，5 — 非常强烈","scale.high":"1 — 很少，5 — 很多",
+  "out.empty":"这里还是空的。在「设置」里可以选一个组合或添加自己的。","text.ph":"几个字",
+  version:"版本","guide.open":"如何使用","guide.skip":"跳过","guide.next":"下一步","guide.start":"开始",
+  season:"季：{m}", episode:"第 {n} 集", lvlTo:"距离 {n} 级：{x} XP",
+  "st.local":"记录只保存在这台设备上","st.loading":"加载中…","st.slow":"云端暂未响应，数据可能不是最新的","st.cloud":"已保存到云端","st.sync":"同步中…","st.quota":"存储已满，此条记录未保存","st.noWrite":"没有保存权限，暂存在此浏览器中","st.down":"云端不可用，暂存在此浏览器中",
+  "ins.sentence":"在{yes}的日子里，你的平均心情是 {a}。其他日子：{b}。",
+  "ins.boolIn":"你对「{name}」回答了「是」","ins.boolOut":"你完成了「{name}」","ins.numGe":"「{name}」至少 {g}","ins.numLe":"「{name}」至多 {g}","ins.scale":"「{name}」在 4–5","ins.text":"你填写了「{name}」",
+  "ins.same":"几乎没有差别。","ins.good":"看来这对你有帮助。","ins.opp":"有意思：这里正好相反。",
+  "ins.need":"当至少有 4 天记录了心情时，关联就会出现。还差：{n} 天。","ins.flat":"数据已经够了，但目前你的日子都差不多。继续记录，关联就会出现。",
+  "cm.few":"记录还不多。这周至少填两天，就有话可说了。","cm.off":"页面权限中已关闭寄语。","cm.rate":"请求太多了，请几分钟后再试。","cm.err":"没能获取寄语，请稍后再试。",
+  help:"看起来你现在真的很难受。这种事最好不要一个人对着应用扛。和一个真实的人聊聊吧：亲近的人、你信任的大人或专业人士。如果有生命危险，请拨打当地急救电话。你可以在 findahelpline.com 找到你所在国家的免费求助热线。",
+  lpTag:"一个你就是主角的记录应用",lpLead:"记下你的感受和你做的事。一周后，Nosce 会告诉你两者之间的联系：睡眠与心情、手机与孤独、对自己诚实与内心平静。",lpOpen:"打开应用",lpExample:"界面示例",lpQuote:"「终于说出了我很累」",lpHow:"如何运作",
+  lpSteps:[["每天","内在与外在","点几下就好：心情、你是否做了自己、睡眠、手机、你的习惯。记录什么，由你决定。"],["每天","问自己一个问题","「你现在是无聊，还是不自在？」一个词回答，或者跳过。诚实会让你的角色成长。"],["一周后","关联与本周剧集","Nosce 会找出影响你状态的因素，并把你的回答汇成你故事里的「一集」。"]],
+  lpPrinciple:"人最重要",lpItems:[["自由","按自己的方式打造角色：现成组合或自己的项目。没有什么是必须的。"],["不假装心理医生","如果你真的很难受，Nosce 会坦诚地告诉你：这需要一个真实的人，并告诉你可以向谁求助。"]],
+  lpFacts:"应用里：改变你看法的知识",lpFinal:"Nosce 还在早期版本。你的每一条记录都在帮它变得更好。",lpFooter:"不能代替专业帮助。如有生命危险，请拨打当地急救电话。",lpAbout:"关于 Nosce",
+  rsLabel:"重置",rsHint:"删除所有记录：心情、回答、打卡和本周寄语。你的项目、任务和角色名会保留。",rsBtn:"清除记录",rsConfirm:"删除 {n} 天的记录？此操作无法撤销。",rsYes:"是的，删除",rsNo:"取消",rsDone:"记录已删除。一张白纸。",rsWorking:"删除中…",
+  remLabel:"提醒",remHint:"选一个时间，手机日历每天都会提醒你。",remBtn:"添加到日历",remTitle:"Nosce · 给自己一分钟",remDesc:"你今天怎么样？内在与外在。",remDone:"文件已下载。打开它即可把提醒添加到日历。",
+  bkLabel:"备份",bkHint:"你的记录只保存在这台设备上。保存一份副本，换手机时就不会丢失。",bkSave:"保存副本",bkLoad:"从副本恢复",bkOk:"副本已恢复。",bkBad:"这个文件看起来不是 Nosce 的副本。",
+  pvLink:"隐私",pvBack:"返回",
+  pvText:["Nosce 不收集你的数据。你记下的一切——心情、回答、打卡——都只保存在你设备的浏览器里。","我们没有存放你记录的服务器，没有账号、广告和追踪器。就算想看，我们也看不到你的记录。","如果你清除浏览器数据或删除应用，记录就会消失。所以请时不时在「设置」里保存一份备份。","字体来自 Google Fonts。Google 只能看到页面被打开，看不到你写了什么。","Nosce 不能代替专业帮助。如果你真的很难受，请和一个真实的人聊聊。如有生命危险，请拨打当地急救电话。"],
+  nameDef:"[NOS-ke] · 拉丁语，意为「认识」",
+  guide:[["Nosce","两千多年前，德尔斐阿波罗神庙的入口处刻着：「认识你自己」。拉丁语是 Nosce te ipsum。这个应用讲的是同一件事，只不过就在你的口袋里。"],["7 天遇见自己","在这里，人最重要。这是你的角色：你成长，它就成长。点一下上面的名字，给它起个你喜欢的名字。"],["内在与外在","内在是你怎么样：心情和你的感受。外在是你做了什么：睡眠、手机、习惯。想填什么就填什么，没有必填项。"],["每天一个问题","每天都有一个问自己的问题等着你。可以一个词回答，也可以跳过。一周后，「本周」页会显示关联：你做的事如何影响你的感受。"],["打造你的角色","选一个起点，可以选多个。之后都能在「设置」里修改。"]],
+  presets:{calm:["平静","焦虑、睡眠、手机"],honest:["对自己诚实","是否做了自己、坦诚面对自己、没说出口的话"],level:["升级","运动、学习、任务步骤、睡眠"],own:["自定义组合","从一张白纸开始"]},
+  tr:{anx:["焦虑"],self:["今天你做自己了吗？"],honest:["对自己坦诚","一句话：你今天真正的感受是什么？"],unsaid:["想说却没说出口的话","可选。有时写下来就够了。"],sleep:["睡眠"],screen:["手机使用时间"],sport:["运动"],study:["学习"],qstep:["任务步骤"],read:["阅读"]},
+  hours:"小时",
+  levels:["序章","开端","第一步","探寻","考验","转折","成长","支柱","光","主角"],
+  prompts:["你现在是无聊，还是不自在？","今天你在哪里最像你自己？","你想说却没说出口的是什么？","你可以对谁说一句真心话？","你今天放下手机做了什么？什么让你印象深刻？","你现在是在奔向什么，还是在逃离什么？","你身上现在什么在「升级」？","如果今天是一集，它会叫什么名字？","有什么你一直憋在心里，只因为「这样更简单」？","今天你的烛光在哪里燃起，又在哪里熄灭？"],
+  facts:["我们总以为大家都会注意到自己的失误。在康奈尔大学的一项实验中，穿着尴尬 T 恤的学生以为半个房间的人都注意到了，实际上只有大约四分之一。","和新认识的人聊完后，我们几乎总觉得对方没那么喜欢自己，而事实并非如此。心理学家称之为「好感差距」。","在弗吉尼亚大学的一项实验中，很多人宁愿电击自己，也不愿独自和自己的想法待上 6 到 15 分钟：三分之二的男性和四分之一的女性。","芝加哥的通勤者都确信和陌生人聊天会很尴尬。而那些被要求主动开口的人，到站时的心情反而比保持沉默的人更好。","一夜没睡之后，大脑中与恐惧和焦虑相关的区域对负面图片的反应强了约 60%。所以睡不够时，一切看起来都比实际更糟。","在 2010 年的一项研究中，养成一个习惯因人而异，需要 18 到 254 天。而且偶尔漏掉一天几乎没有影响。","在一项涉及 120 万人的研究中，运动的人在心理健康上的「糟糕日子」少了约 43%。但不是越多越好：每周 3 到 5 次效果最好。","当你把一种感受说出来，大脑对它的反应会更平静：在加州大学洛杉矶分校的实验中，与焦虑相关的杏仁核活动减弱了。"],
+  aiLang:"Simplified Chinese"
+},
+ar: {
+  brand:"Nosce · تعرّف إلى نفسك.", "char.aria":"اسم الشخصية", defaultName:"الشخصية", lvl:"المستوى",
+  "tab.today":"اليوم","tab.week":"الأسبوع","tab.quest":"المهمة","tab.settings":"الإعدادات",
+  "day.prev":"اليوم السابق","day.next":"اليوم التالي","day.todayBtn":"اليوم","day.todayPrefix":"اليوم، ","day.xp":"+{x} XP اليوم",
+  "in.title":"في الداخل","in.sub":"كيف حالك","out.title":"في الخارج","out.sub":"ماذا فعلت",
+  mood:"المزاج", moods:["صعب","عادي","لا بأس","جيد","رائع"],
+  dayq:"سؤال اليوم","dayq.ph":"كلمة واحدة تكفي. ويمكنك تخطّيه.",
+  "fact.label":"معلومة اليوم","fact.src":"المصدر",
+  "week.links":"الداخل ↔ الخارج","week.comment":"كلمة الأسبوع","week.ask":"احصل على كلمة","week.thinking":"أفكّر…",
+  "week.askHint":"يكتبها ذكاء اصطناعي، لكن وفق قواعد Nosce: قصيرة وإنسانية ومبنية فقط على ما كتبته.",
+  "week.answers":"ما قلته لنفسك هذا الأسبوع","week.title":"الحلقة {n}: أسبوع {date}",
+  "week.answersEmpty":"ستجتمع هنا إجاباتك عن أسئلة اليوم. يستحق الأمر أن تعيد قراءتها في نهاية الأسبوع.",
+  "quest.title":"المهمة الرئيسية","quest.ph":"هدف كبير، مثلًا: «إطلاق Nosce»","quest.stepPh":"خطوة جديدة في المهمة","quest.empty":"قسّم المهمة إلى خطوات. كل خطوة منجزة: +25 XP.","quest.done":"تمّت الخطوة",
+  add:"إضافة", remove:"إزالة",
+  "set.title":"اصنع شخصيتك","set.presets":"مجموعات جاهزة","set.presetsHint":"تضيف المجموعة العناصر التي لا تملكها بعد. ويمكنك إزالة أيٍّ منها لاحقًا.",
+  "set.tracking":"ما تتابعه","set.addOwn":"أضف عنصرك","set.namePh":"الاسم، مثلًا «القلق» أو «الماء»",
+  "set.unitPh":"الوحدة: ساعة، كم، €","set.goalPh":"رقم","set.empty":"لا شيء بعد. اختر مجموعة في الأعلى أو أضف عنصرك في الأسفل.","set.max":"14 عنصرًا كحد أقصى. أزل عنصرًا أولًا.",
+  "type.bool":"نعم / لا","type.scale":"تقييم 1–5","type.number":"رقم","type.text":"نص",
+  "goal.none":"بلا هدف","goal.ge":"الهدف: على الأقل","goal.le":"الهدف: على الأكثر","goal.geShort":"الهدف: ≥ ","goal.leShort":"الهدف: ≤ ",
+  "good.high":"كلما ارتفع كان أفضل","good.low":"كلما انخفض كان أفضل",
+  "side.in":"داخل","side.out":"خارج", yes:"نعم", notQuite:"ليس تمامًا",
+  "scale.low":"1 — تقريبًا لا شيء، 5 — قوي جدًا","scale.high":"1 — قليل، 5 — كثير",
+  "out.empty":"لا شيء هنا بعد. في «الإعدادات» يمكنك اختيار مجموعة أو إضافة عنصرك.","text.ph":"بضع كلمات",
+  version:"الإصدار","guide.open":"كيفية الاستخدام","guide.skip":"تخطٍّ","guide.next":"التالي","guide.start":"ابدأ",
+  season:"الموسم: {m}", episode:"الحلقة {n}", lvlTo:"حتى المستوى {n}: {x} XP",
+  "st.local":"تبقى مدخلاتك على هذا الجهاز فقط","st.loading":"جارٍ التحميل…","st.slow":"السحابة لا تستجيب بعد؛ قد لا تكون البيانات محدّثة","st.cloud":"محفوظ في السحابة","st.sync":"جارٍ المزامنة…","st.quota":"المساحة ممتلئة؛ لم يُحفظ هذا الإدخال","st.noWrite":"لا إذن بالحفظ؛ يُحفظ في هذا المتصفح","st.down":"السحابة غير متاحة؛ يُحفظ في هذا المتصفح",
+  "ins.sentence":"في الأيام التي {yes}، كان متوسط مزاجك {a}. وفي الأيام الأخرى: {b}.",
+  "ins.boolIn":"أجبت فيها بـ«نعم» عن «{name}»","ins.boolOut":"قمت فيها بـ«{name}»","ins.numGe":"كان فيها «{name}» على الأقل {g}","ins.numLe":"كان فيها «{name}» على الأكثر {g}","ins.scale":"كان فيها «{name}» عند 4–5","ins.text":"ملأت فيها «{name}»",
+  "ins.same":" لا يكاد يوجد فرق.","ins.good":" يبدو أن هذا ينفعك.","ins.opp":" لافت: هنا العكس.",
+  "ins.need":"ستظهر الروابط عندما يكون لديك 4 أيام على الأقل سجّلت فيها مزاجك. المتبقي: {n}.","ins.flat":"البيانات كافية، لكن أيامك متشابهة حتى الآن. واصل التسجيل وستظهر الروابط.",
+  "cm.few":"المدخلات قليلة حتى الآن. املأ يومين على الأقل هذا الأسبوع وسيكون هناك ما نتحدث عنه.","cm.off":"الكلمات معطّلة في أذونات الصفحة.","cm.rate":"طلبات كثيرة جدًا. حاول بعد دقائق.","cm.err":"تعذّر الحصول على كلمة. حاول لاحقًا.",
+  help:"يبدو أنك تمرّ بوقت صعب حقًا الآن. من الأفضل ألا تحمل هذا وحدك مع تطبيق. تحدّث إلى شخص حقيقي: شخص قريب، أو بالغ تثق به، أو مختص. إذا كانت حياتك في خطر، فاتصل برقم الطوارئ المحلي. يمكنك العثور على خطوط دعم مجانية في بلدك على findahelpline.com.",
+  lpTag:"تطبيق متابعة أنت فيه البطل",lpLead:"سجّل كيف تشعر وماذا تفعل. بعد أسبوع، يُريك Nosce كيف يرتبط هذا بذاك: النوم والمزاج، الهاتف والوحدة، الصدق مع النفس والهدوء.",lpOpen:"افتح التطبيق",lpExample:"مثال على الشاشة",lpQuote:"«أخيرًا قلت إنني متعب»",lpHow:"كيف يعمل",
+  lpSteps:[["كل يوم","الداخل والخارج","بضع لمسات: المزاج، هل كنت نفسك، النوم، الهاتف، عاداتك. أنت تقرر ماذا تتابع."],["كل يوم","سؤال لنفسك","«هل تشعر بالملل الآن أم بعدم الارتياح؟» أجب بكلمة أو تخطَّ السؤال. الصدق يجعل شخصيتك تنمو."],["بعد أسبوع","الروابط وحلقة الأسبوع","يجد Nosce ما يؤثر في حالتك، ويجمع إجاباتك في «حلقة» من قصتك."]],
+  lpPrinciple:"الإنسان أولًا",lpItems:[["الحرية","اصنع شخصيتك على طريقتك: مجموعات جاهزة أو عناصر خاصة بك. لا شيء إلزامي."],["لا يتظاهر بأنه طبيب نفسي","إذا كان الأمر صعبًا حقًا، سيقولها Nosce بصدق: هذا لشخص حقيقي، وسيُريك إلى من تلجأ."]],
+  lpFacts:"في الداخل: معلومات تغيّر نظرتك",lpFinal:"Nosce في إصدار مبكر. كل إدخال منك يساعد على تحسينه.",lpFooter:"لا يغني عن مساعدة المختصين. إذا كانت حياتك في خطر، فاتصل برقم الطوارئ المحلي.",lpAbout:"عن Nosce",
+  rsLabel:"إعادة التعيين",rsHint:"يحذف كل المدخلات: المزاج والإجابات والعلامات وكلمات الأسبوع. تبقى عناصرك ومهمتك واسم الشخصية.",rsBtn:"مسح المدخلات",rsConfirm:"حذف مدخلات {n} يوم؟ لا يمكن التراجع عن ذلك.",rsYes:"نعم، احذف",rsNo:"إلغاء",rsDone:"حُذفت المدخلات. صفحة بيضاء.",rsWorking:"جارٍ الحذف…",
+  remLabel:"تذكير",remHint:"اختر وقتًا وسيذكّرك تقويم هاتفك كل يوم.",remBtn:"أضف إلى التقويم",remTitle:"Nosce · دقيقة لنفسك",remDesc:"كيف حالك اليوم؟ في الداخل والخارج.",remDone:"تم تنزيل الملف. افتحه لإضافة التذكير إلى تقويمك.",
+  bkLabel:"نسخة احتياطية",bkHint:"مدخلاتك موجودة على هذا الجهاز فقط. احفظ نسخة كي لا تفقدها عند تغيير هاتفك.",bkSave:"حفظ نسخة",bkLoad:"استعادة من نسخة",bkOk:"تمت استعادة النسخة.",bkBad:"لا يبدو هذا الملف نسخة من Nosce.",
+  pvLink:"الخصوصية",pvBack:"رجوع",
+  pvText:["لا يجمع Nosce بياناتك. كل ما تسجّله — المزاج والإجابات والعلامات — يُحفظ فقط في متصفح جهازك.","لا يوجد خادم يحتفظ بمدخلاتك، ولا حسابات ولا إعلانات ولا أدوات تتبّع. حتى لو أردنا، لا نستطيع قراءة ما تكتبه.","إذا مسحت بيانات المتصفح أو حذفت التطبيق، ستختفي مدخلاتك. لذلك احفظ نسخة احتياطية من حين لآخر في «الإعدادات».","تُحمَّل الخطوط من Google Fonts. ترى Google فقط أن الصفحة فُتحت، لا ما تكتبه.","لا يغني Nosce عن مساعدة المختصين. إذا كان الأمر صعبًا حقًا، تحدّث إلى شخص حقيقي. إذا كانت حياتك في خطر، فاتصل برقم الطوارئ المحلي."],
+  nameDef:"[نوسْكِه] · باللاتينية «اعرِفْ»",
+  guide:[["Nosce","قبل أكثر من ألفي عام، كُتب على مدخل معبد أبولو في دلفي: «اعرف نفسك». وباللاتينية: Nosce te ipsum. هذا التطبيق عن الشيء نفسه، لكن في جيبك."],["تعرّف إلى نفسك في 7 أيام","هنا، الإنسان أولًا. هذه شخصيتك: تكبر حين تكبر أنت. اضغط على الاسم في الأعلى وسمِّها كما تشاء."],["الداخل والخارج","الداخل هو حالك: مزاجك وما تشعر به. والخارج هو ما فعلته: النوم والهاتف والعادات. املأ ما تريد، لا شيء إلزامي."],["سؤال واحد في اليوم","كل يوم ينتظرك سؤال لنفسك. أجب بكلمة واحدة أو تخطَّه. بعد أسبوع، تُظهر صفحة «الأسبوع» الروابط: كيف يؤثر ما تفعله في شعورك."],["اصنع شخصيتك","اختر من أين تبدأ. يمكنك اختيار أكثر من واحدة. وكل شيء يمكن تغييره لاحقًا في «الإعدادات»."]],
+  presets:{calm:["الهدوء","القلق، النوم، الهاتف"],honest:["الصدق مع النفس","هل كنت نفسك، صراحة عن نفسك، ما لم تقله"],level:["الارتقاء","الرياضة، الدراسة، خطوة المهمة، النوم"],own:["مجموعتك الخاصة","ابدأ من صفحة بيضاء"]},
+  tr:{anx:["القلق"],self:["هل كنت نفسك اليوم؟"],honest:["بصراحة عن نفسي","جملة واحدة: ماذا شعرت حقًا اليوم؟"],unsaid:["ما أردت قوله ولم أقله","اختياري. أحيانًا يكفي أن تكتبه."],sleep:["النوم"],screen:["وقت الهاتف"],sport:["الرياضة"],study:["الدراسة"],qstep:["خطوة المهمة"],read:["القراءة"]},
+  hours:"س",
+  levels:["التمهيد","البداية","الخطوة الأولى","البحث","الاختبار","نقطة التحوّل","النمو","السند","النور","البطل"],
+  prompts:["هل تشعر بالملل الآن أم بعدم الارتياح؟","أين كنت نفسك أكثر ما يكون اليوم؟","ما الذي أردت قوله ولم تقله؟","لمن يمكنك أن تقول شيئًا صادقًا واحدًا؟","ماذا فعلت بدل تصفّح الهاتف، وما الذي بقي في ذاكرتك؟","هل تركض الآن نحو شيء أم تهرب من شيء؟","ما الذي يرتقي فيك الآن؟","لو كان اليوم حلقة، فماذا سيكون اسمها؟","ما الذي تحتفظ به في داخلك لأن «هكذا أسهل»؟","أين اشتعلت شمعتك اليوم، وأين انطفأت؟"],
+  facts:["نظن أن الجميع يلاحظ أخطاءنا. في تجربة بجامعة كورنيل، ظن طلاب يرتدون قميصًا محرجًا أن نصف الغرفة لاحظه. في الواقع، لاحظه نحو الربع فقط.","بعد الحديث مع شخص جديد، نظن دائمًا تقريبًا أنه أحبّنا أقل مما أحبّنا فعلًا. يسمّي علماء النفس ذلك «فجوة الإعجاب».","في تجربة بجامعة فيرجينيا، فضّل كثيرون أن يصعقوا أنفسهم كهربائيًا على أن يجلسوا 6 إلى 15 دقيقة وحدهم مع أفكارهم: ثلثا الرجال وربع النساء.","كان ركاب قطارات شيكاغو متأكدين من أن الحديث مع غريب سيكون محرجًا. أما من طُلب منهم أن يبادروا بالحديث، فقد وصلوا بمزاج أفضل ممن بقوا صامتين.","بعد ليلة بلا نوم، تفاعل جزء الدماغ المرتبط بالخوف والقلق مع الصور المزعجة بقوة أكبر بنحو 60٪. لهذا يبدو كل شيء أسوأ مما هو عليه حين ينقصك النوم.","في دراسة عام 2010، استغرق تحويل فعل إلى عادة بين 18 و254 يومًا بحسب الشخص. وتفويت يوم واحد لم يكد يؤثر.","في دراسة شملت 1.2 مليون شخص، كان لدى من يمارسون الرياضة «أيام سيئة» نفسيًا أقل بنحو 43٪. لكن الأكثر ليس الأفضل: أفضل نتيجة كانت مع 3 إلى 5 تمارين أسبوعيًا.","حين تضع شعورك في كلمات، يتفاعل دماغك معه بهدوء أكبر: في تجربة بجامعة كاليفورنيا في لوس أنجلوس، انخفض نشاط اللوزة الدماغية المرتبطة بالقلق."],
+  aiLang:"Arabic"
+}
+});
+
+// Sources stay the same in every language; order matches the facts arrays above.
+const FACT_META = [
+  {tags:["mood"], src:"Gilovich et al., 2000 · Psychology Today", url:"https://www.psychologytoday.com/us/blog/decisions-that-matter/202206/stuck-in-your-own-spotlight-misery"},
+  {tags:["mood"], src:"Boothby et al., Psychological Science, 2018", url:"https://pubmed.ncbi.nlm.nih.gov/30183512/"},
+  {tags:["screen","mood"], src:"Wilson et al., Science, 2014", url:"https://as.virginia.edu/news/doing-something-better-doing-nothing-most-people-study-shows-0"},
+  {tags:["mood"], src:"Epley & Schroeder, 2014 · Chicago Booth", url:"https://www.chicagobooth.edu/review/talk-to-a-stranger-itll-make-you-happier"},
+  {tags:["sleep"], src:"UC Berkeley, 2007", url:"https://newsarchive.berkeley.edu/news/media/releases/2007/10/22_sleeploss.shtml"},
+  {tags:["habit"], src:"British Psychological Society", url:"https://bps.org.uk/research-digest/how-form-habit"},
+  {tags:["sport"], src:"Yale School of Medicine, 2018", url:"https://medicine.yale.edu/news-article/18044"},
+  {tags:["text"], src:"Lieberman et al., Psychological Science, 2007", url:"https://pubmed.ncbi.nlm.nih.gov/17576282/"}
+];
+
+(() => {
+  const MOOD_COL = ["#C2412D","#D9822B","#8B93A7","#3C9E6E","#6B4EE6"];
+  const T = {
+    anx:    {id:"anx", side:"in", type:"scale", good:"low"},
+    self:   {id:"self", side:"in", type:"bool", lg:"mask"},
+    honest: {id:"honest", side:"in", type:"text", lg:"honest"},
+    unsaid: {id:"unsaid", side:"in", type:"text"},
+    sleep:  {id:"sleep", side:"out", type:"number", unit:"@h", dir:"ge", goal:8, lg:"sleep"},
+    screen: {id:"screen", side:"out", type:"number", unit:"@h", dir:"le", goal:2, lg:"screen"},
+    sport:  {id:"sport", side:"out", type:"bool"},
+    study:  {id:"study", side:"out", type:"bool"},
+    qstep:  {id:"qstep", side:"out", type:"bool"}
+  };
+  const PRESETS = [
+    {id:"calm", items:["anx","sleep","screen"]},
+    {id:"honest", items:["self","honest","unsaid"]},
+    {id:"level", items:["sport","study","qstep","sleep"]},
+    {id:"own", items:[]}
+  ];
+
+  // ---------- language ----------
+  let lang = "en";
+  (function pickLang(){
+    let saved = null; try{ saved = localStorage.getItem("nosce-lang"); }catch(e){}
+    if(saved && I18N[saved]) { lang = saved; return; }
+    const prefs = (navigator.languages || [navigator.language || "en"]).map(x => String(x).slice(0,2).toLowerCase());
+    lang = prefs.find(p => I18N[p]) || "en";
+  })();
+  const L = () => I18N[lang];
+  function tx(k, vars){
+    let s = L()[k]; if(s == null) s = I18N.en[k]; if(s == null) s = k;
+    if(vars) for(const v in vars) s = String(s).split("{"+v+"}").join(vars[v]);
+    return s;
+  }
+  const loc = () => LOCALE[lang];
+  const fmt1 = n => Number(n).toLocaleString(loc(), {minimumFractionDigits:1, maximumFractionDigits:1});
+  const fmtN = n => Number(n).toLocaleString(loc(), {maximumFractionDigits:1});
+  const isPreset = t => !!T[t.id] && !t.custom;
+  // Trackers from the first versions were saved with Russian default names; show them in the chosen language.
+  const LEGACY = {"Спорт":"sport","Учёба":"study","Учеба":"study","Чтение":"read","Сон":"sleep","Время в телефоне":"screen","Тревога":"anx","Честно о себе":"honest","Был ли ты сегодня собой?":"self"};
+  const legacyKey = t => LEGACY[t.lg && t.lg.startsWith("habit:") ? t.lg.slice(6) : t.name];
+  const trName = t => isPreset(t) ? L().tr[t.id][0] : (legacyKey(t) && L().tr[legacyKey(t)] ? L().tr[legacyKey(t)][0] : t.name);
+  const DEFAULT_NAMES = new Set(Object.values(I18N).map(x => x.defaultName));
+  const trHint = t => isPreset(t) && L().tr[t.id][1] ? L().tr[t.id][1] : tx("text.ph");
+  const unitOf = t => { const u = isPreset(t) ? T[t.id].unit : t.unit; return u === "@h" ? L().hours : (u || ""); };
+  const withUnit = (v, t) => fmtN(v) + (unitOf(t) ? " " + unitOf(t) : "");
+  function weekdayNames(){ const f = new Intl.DateTimeFormat(loc(), {weekday:"short"}); const out = []; for(let i=0;i<7;i++){ out.push(f.format(new Date(2024,0,1+i))); } return out; }
+
+  function applyStatic(){
+    document.documentElement.lang = lang;
+    const rtl = lang === "ar"; document.documentElement.dir = rtl ? "rtl" : "ltr";
+    if($("prevDay")){ $("prevDay").textContent = rtl ? "→" : "←"; $("nextDay").textContent = rtl ? "←" : "→"; }
+    document.querySelectorAll("[data-i18n]").forEach(e => { e.textContent = tx(e.dataset.i18n); });
+    document.querySelectorAll("[data-i18n-ph]").forEach(e => { e.placeholder = tx(e.dataset.i18nPh); });
+    document.querySelectorAll("[data-i18n-aria]").forEach(e => { e.setAttribute("aria-label", tx(e.dataset.i18nAria)); });
+    if(typeof renderAbout === "function" && $("lpSheet")) renderAbout();
+    if($("pvBody")){ const pb = $("pvBody"); pb.textContent = ""; (L().pvText || []).forEach(t => pb.append(el("p", null, t))); }
+    const box = $("langs"); box.textContent = "";
+    LANGS.forEach(([code, label]) => {
+      const b = el("button", null, label); b.type = "button"; b.lang = code;
+      b.setAttribute("aria-pressed", String(code === lang));
+      b.onclick = () => setLang(code, true);
+      box.append(b);
+    });
+  }
+  function setLang(code, save){
+    if(!I18N[code]) return;
+    lang = code;
+    try{ localStorage.setItem("nosce-lang", code); }catch(e){}
+    if(save && state.config.lang !== code){ state.config.lang = code; saveConfig(); }
+    applyStatic(); render();
+    if(!$("guide").hidden) showGuide();
+  }
+
+  const state = { config:{quest:"", steps:[]}, days:{}, weeks:{} };
+  let cur = new Date(); cur.setHours(12,0,0,0);
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; };
+
+  // ---------- dates ----------
+  const pad = n => String(n).padStart(2,"0");
+  const keyOf = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+  const todayKey = () => keyOf(new Date());
+  function isoWeek(d){
+    const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day);
+    const y0 = new Date(Date.UTC(t.getUTCFullYear(),0,1));
+    return {y:t.getUTCFullYear(), w:Math.ceil(((t - y0)/864e5 + 1)/7)};
+  }
+  const weekKey = d => { const {y,w} = isoWeek(d); return y+"-W"+pad(w); };
+  function monday(d){ const m = new Date(d); m.setDate(m.getDate() - (m.getDay()+6)%7); return m; }
+  const dayNum = k => { const [y,m,dd] = k.split("-").map(Number); return Math.floor(Date.UTC(y,m-1,dd)/864e5); };
+  const questionFor = k => { const p = L().prompts; return p[dayNum(k) % p.length]; };
+
+  // ---------- storage: cloud (db) or this browser ----------
+  let mode = "local", col = null, statusKey = "st.local";
+  const LS = "character-arc-v1";
+  function loadLocal(){
+    try{ const raw = localStorage.getItem(LS); if(raw){ const s = JSON.parse(raw); Object.assign(state.config, s.config||{}); state.days = s.days||{}; state.weeks = s.weeks||{}; } }catch(e){}
+  }
+  function saveLocal(){ try{ localStorage.setItem(LS, JSON.stringify(state)); }catch(e){} }
+  const setStatus = k => { statusKey = k; $("status").textContent = tx(k); };
+
+  const timers = {}, chains = {};
+  function persist(docId, body){
+    if(mode !== "cloud"){ saveLocal(); return; }
+    clearTimeout(timers[docId]);
+    timers[docId] = setTimeout(() => {
+      const snap = JSON.parse(JSON.stringify(body || {}));
+      chains[docId] = (chains[docId]||Promise.resolve()).then(() => col.doc(docId).set(snap)).catch(e => {
+        if(e && e.code === "quota_exceeded") setStatus("st.quota");
+        else if(e && e.code === "invalid_argument"){ setStatus("st.noWrite"); mode = "local"; saveLocal(); }
+      });
+    }, 500);
+  }
+  const saveDay = k => persist("d-"+k, state.days[k]);
+  const saveConfig = () => persist("config", state.config);
+  const saveWeek = k => persist("w-"+k, state.weeks[k]);
+
+  async function initCloud(){
+    try{
+      if(!window.claude || !window.claude.use){ setStatus("st.local"); return; }
+      const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+      const uid = user ? await user.id() : null;
+      if(!db || !uid){ setStatus("st.local"); return; }
+      col = db.collection("data/users/" + uid);
+      setStatus("st.loading");
+      const t = setTimeout(() => setStatus("st.slow"), 10000);
+      col.onSnapshot(snap => {
+        if(!snap.metadata.fromCache) clearTimeout(t);
+        mode = "cloud";
+        const days = {}, weeks = {}; let cfg = null;
+        snap.docs.forEach(d => {
+          const v = d.data(); if(!v) return;
+          if(d.id === "config") cfg = v;
+          else if(d.id.startsWith("d-")) days[d.id.slice(2)] = JSON.parse(JSON.stringify(v));
+          else if(d.id.startsWith("w-")) weeks[d.id.slice(2)] = JSON.parse(JSON.stringify(v));
+        });
+        if(cfg) state.config = Object.assign({quest:"", steps:[]}, JSON.parse(JSON.stringify(cfg)));
+        state.days = days; state.weeks = weeks;
+        setStatus(snap.metadata.fromCache ? "st.sync" : "st.cloud");
+        migrate();
+        if(state.config.lang && state.config.lang !== lang && I18N[state.config.lang]) setLang(state.config.lang, false); else render();
+        maybeGuide();
+      }, () => { clearTimeout(t); mode = "local"; setStatus("st.down"); maybeGuide(); });
+    }catch(e){ setStatus("st.local"); maybeGuide(); }
+  }
+
+  // Older versions stored fixed fields. Turn them into trackers once.
+  function migrate(){
+    const c = state.config;
+    if(Array.isArray(c.trackers)){
+      // trackers saved before languages existed carry a Russian name; preset ones are now translated by id
+      return;
+    }
+    const hasOld = Array.isArray(c.habits) || Object.values(state.days).some(d => d.mask || d.honest || typeof d.sleep === "number" || typeof d.screen === "number" || d.habits);
+    if(!hasOld) return;
+    const list = ["self","honest","sleep","screen"].map(id => Object.assign({}, T[id]));
+    (c.habits || []).forEach(h => list.push({id:"h-"+h.toLowerCase().replace(/[^a-zа-яё0-9]+/gi,"-").slice(0,24), name:h, side:"out", type:"bool", lg:"habit:"+h, custom:true}));
+    c.trackers = list; c.onboarded = true;
+    saveConfig();
+  }
+
+  // ---------- values ----------
+  const dayOf = k => state.days[k] || (state.days[k] = {});
+  const trackers = () => state.config.trackers || [];
+  function valueOf(d, t){
+    if(!d) return undefined;
+    if(d.v && Object.prototype.hasOwnProperty.call(d.v, t.id)) return d.v[t.id];
+    if(!t.lg) return undefined;
+    if(t.lg === "mask") return d.mask === "no" ? true : d.mask === "yes" ? false : undefined;
+    if(t.lg === "honest") return d.honest;
+    if(t.lg === "sleep") return d.sleep;
+    if(t.lg === "screen") return d.screen;
+    if(t.lg.startsWith("habit:")) return d.habits ? (d.habits[t.lg.slice(6)] || undefined) : undefined;
+  }
+  function setValue(k, t, v){
+    const d = dayOf(k); d.v = Object.assign({}, d.v);
+    d.v[t.id] = (v === undefined || v === "") ? null : v;
+    saveDay(k);
+  }
+  const filled = v => v !== undefined && v !== null && v !== "";
+  const goalOf = t => isPreset(t) ? T[t.id] : t;
+  const goalMet = (t, v) => { const g = goalOf(t); return typeof v === "number" && g.dir && typeof g.goal === "number" ? (g.dir === "ge" ? v >= g.goal : v <= g.goal) : null; };
+
+  function dayXP(d){
+    if(!d) return 0;
+    let x = 0;
+    if(d.mood) x += 5;
+    if(d.qa && d.qa.trim()) x += 10;
+    trackers().forEach(t => {
+      const v = valueOf(d, t); if(!filled(v)) return;
+      if(t.type === "bool") x += v === true ? 10 : 3;
+      else if(t.type === "text"){ if(String(v).trim()) x += t.side === "in" ? 15 : 5; }
+      else if(t.type === "scale") x += 5;
+      else if(t.type === "number"){ x += 5; if(goalMet(t, v)) x += 10; }
+    });
+    return x;
+  }
+  function totalXP(){
+    return Object.values(state.days).reduce((s,d) => s + dayXP(d), 0) + 25 * (state.config.steps||[]).filter(s => s.done).length;
+  }
+
+  // ---------- render: today ----------
+  function render(){
+    const k = keyOf(cur), d = state.days[k] || {};
+    if(document.activeElement !== $("charName")) $("charName").value = (state.config.name && !DEFAULT_NAMES.has(state.config.name)) ? state.config.name : L().defaultName;
+
+    const xp = totalXP(), lvl = Math.floor(xp/100)+1, into = xp % 100, levels = L().levels;
+    $("lvl").textContent = lvl;
+    $("lvlName").textContent = levels[Math.min(lvl, levels.length) - 1];
+    $("xpText").textContent = tx("lvlTo", {n: lvl+1, x: 100-into});
+    $("xpFill").style.width = into + "%";
+    $("season").textContent = tx("season", {m: new Intl.DateTimeFormat(loc(), {month:"long", year:"numeric"}).format(cur)});
+    $("episode").textContent = tx("episode", {n: isoWeek(cur).w});
+    $("status").textContent = tx(statusKey);
+
+    const isToday = k === todayKey();
+    $("dayLabel").textContent = (isToday ? tx("day.todayPrefix") : "") + new Intl.DateTimeFormat(loc(), {weekday:"short", day:"numeric", month:"long"}).format(cur);
+    $("nextDay").disabled = isToday; $("todayBtn").hidden = isToday;
+    $("dayXp").textContent = tx("day.xp", {x: dayXP(d)});
+
+    const mb = $("moods"); mb.textContent = "";
+    L().moods.forEach((t, i) => {
+      const v = i + 1;
+      const b = el("button"); b.type = "button";
+      b.setAttribute("aria-pressed", String(d.mood === v));
+      b.append(el("b", null, String(v)), el("span", null, t));
+      b.onclick = () => { const dd = dayOf(k); if(dd.mood === v) delete dd.mood; else dd.mood = v; saveDay(k); render(); };
+      mb.append(b);
+    });
+
+    renderSide("in", $("inList"), k, d);
+    renderSide("out", $("outList"), k, d);
+
+    $("dayQ").textContent = questionFor(k);
+    if(document.activeElement !== $("dayA")) $("dayA").value = d.qa || "";
+
+    renderFact(k);
+    renderWeek();
+    renderQuest();
+    renderSettings();
+  }
+
+  function renderSide(side, box, k, d){
+    if(box.contains(document.activeElement) && document.activeElement.tagName !== "BUTTON") return;
+    box.textContent = "";
+    const list = trackers().filter(t => t.side === side);
+    if(!list.length && side === "out"){ box.append(el("p", "hint", tx("out.empty"))); return; }
+    list.forEach(t => {
+      const f = el("div", "field");
+      const v = valueOf(d, t), name = trName(t);
+      if(t.type === "bool" && side === "out"){
+        const b = el("button", "habit"); b.type = "button";
+        b.setAttribute("aria-pressed", String(v === true));
+        b.append(el("i"), el("span", null, name));
+        b.onclick = () => { setValue(k, t, v === true ? undefined : true); render(); };
+        f.append(b); box.append(f); return;
+      }
+      f.append(el("span", "label", name));
+      if(t.type === "bool"){
+        const g = el("div", "toggle");
+        [[tx("yes"), true], [tx("notQuite"), false]].forEach(([lab, val]) => {
+          const b = el("button", null, lab); b.type = "button";
+          b.setAttribute("aria-pressed", String(v === val));
+          b.onclick = () => { setValue(k, t, v === val ? undefined : val); render(); };
+          g.append(b);
+        });
+        f.append(g);
+      } else if(t.type === "scale"){
+        const g = el("div", "scale5");
+        for(let i=1;i<=5;i++){
+          const b = el("button", null, String(i)); b.type = "button";
+          b.setAttribute("aria-pressed", String(v === i));
+          b.onclick = () => { setValue(k, t, v === i ? undefined : i); render(); };
+          g.append(b);
+        }
+        f.append(g, el("span", "hint", tx((goalOf(t).good || t.good) === "low" ? "scale.low" : "scale.high")));
+      } else if(t.type === "number"){
+        const g = goalOf(t);
+        const s = el("div", "stepper");
+        const minus = el("button", null, "−"); minus.type = "button"; minus.setAttribute("aria-label", "−");
+        const out = el("output", null, typeof v === "number" ? withUnit(v, t) : "—");
+        const plus = el("button", null, "+"); plus.type = "button"; plus.setAttribute("aria-label", "+");
+        const start = typeof g.goal === "number" ? g.goal : 1;
+        const step = (unitOf(t) === L().hours || !unitOf(t)) ? 0.5 : 1;
+        minus.onclick = () => { const nv = typeof v === "number" ? Math.max(0, +(v - step).toFixed(1)) : Math.max(0, start - step); setValue(k, t, nv); render(); };
+        plus.onclick = () => { const nv = typeof v === "number" ? +(v + step).toFixed(1) : start; setValue(k, t, nv); render(); };
+        s.append(minus, out, plus);
+        if(g.dir && typeof g.goal === "number"){
+          const m = goalMet(t, v);
+          s.append(el("span", "goal" + (m ? " ok" : ""), tx(g.dir === "ge" ? "goal.geShort" : "goal.leShort") + withUnit(g.goal, t) + (m ? " ✓" : "")));
+        }
+        f.append(s);
+      } else if(t.type === "text"){
+        const ta = el("textarea"); ta.id = "t-" + t.id; ta.placeholder = trHint(t); ta.setAttribute("aria-label", name);
+        ta.value = v || "";
+        ta.oninput = e => { const dd = dayOf(k); dd.v = Object.assign({}, dd.v); dd.v[t.id] = e.target.value; saveDay(k); $("dayXp").textContent = tx("day.xp", {x: dayXP(dd)}); };
+        ta.onblur = () => setTimeout(render, 0);
+        f.append(ta);
+      }
+      box.append(f);
+    });
+  }
+
+  function factTagsForUser(){
+    const tags = new Set(["mood"]);
+    trackers().forEach(t => {
+      const n = (trName(t) + " " + (t.name || "")).toLowerCase();
+      if(/(^|\s)(сон|sleep|mieg|sueñ|sueno|dorm|sommeil)/.test(n) || /睡眠|نوم/.test(n)) tags.add("sleep");
+      if(/телефон|лент|соцсет|экран|screen|phone|telefon|téléphone|écran|móvil|movil|pantalla|social|手机|屏幕|هاتف|شاشة/.test(n)) tags.add("screen");
+      if(/(^|\s)(спорт|зал|трен|бег|sport|gym|run|bėg|treni|deport|gimnas|correr|course)/.test(n) || /运动|健身|跑步|رياضة|تمرين/.test(n)) { tags.add("sport"); tags.add("habit"); }
+      if(t.type === "bool") tags.add("habit");
+      if(t.type === "text") tags.add("text");
+    });
+    return tags;
+  }
+  function renderFact(k){
+    const box = $("fact"); box.textContent = "";
+    const tags = factTagsForUser();
+    const pool = FACT_META.map((m, i) => Object.assign({i}, m)).filter(f => f.tags.some(t => tags.has(t)));
+    if(!pool.length) return;
+    const f = pool[dayNum(k) % pool.length];
+    box.append(el("span", "label", tx("fact.label")), el("p", null, L().facts[f.i]));
+    const a = el("a", null, tx("fact.src") + ": " + f.src); a.href = f.url; a.target = "_blank"; a.rel = "noopener";
+    box.append(a);
+  }
+
+  // ---------- week ----------
+  function weekDays(){
+    const mon = monday(cur), arr = [];
+    for(let i=0;i<7;i++){ const dd = new Date(mon); dd.setDate(mon.getDate()+i); arr.push(keyOf(dd)); }
+    return arr;
+  }
+  function computeInsights(){
+    const rows = Object.values(state.days).filter(d => d.mood);
+    const out = [];
+    const avg = a => a.reduce((s,d) => s + d.mood, 0) / a.length;
+    trackers().forEach(t => {
+      let a = [], b = [], yes = "";
+      const name = trName(t), g = goalOf(t);
+      if(t.type === "bool"){
+        const explicit = rows.some(d => valueOf(d, t) === false);
+        a = rows.filter(d => valueOf(d, t) === true);
+        b = rows.filter(d => explicit ? valueOf(d, t) === false : valueOf(d, t) !== true);
+        yes = tx(t.side === "in" ? "ins.boolIn" : "ins.boolOut", {name});
+      } else if(t.type === "number" && g.dir && typeof g.goal === "number"){
+        const pool = rows.filter(d => typeof valueOf(d, t) === "number");
+        a = pool.filter(d => goalMet(t, valueOf(d, t))); b = pool.filter(d => !goalMet(t, valueOf(d, t)));
+        yes = tx(g.dir === "ge" ? "ins.numGe" : "ins.numLe", {name, g: withUnit(g.goal, t)});
+      } else if(t.type === "scale"){
+        a = rows.filter(d => valueOf(d, t) >= 4); b = rows.filter(d => typeof valueOf(d, t) === "number" && valueOf(d, t) <= 2);
+        yes = tx("ins.scale", {name});
+      } else if(t.type === "text"){
+        const has = d => filled(valueOf(d, t)) && String(valueOf(d, t)).trim();
+        a = rows.filter(has); b = rows.filter(d => !has(d));
+        yes = tx("ins.text", {name});
+      }
+      if(a.length >= 2 && b.length >= 2){ const ma = avg(a), mb = avg(b); out.push({yes, ma, mb, diff: ma - mb}); }
+    });
+    out.sort((x, y) => Math.abs(y.diff) - Math.abs(x.diff));
+    return {list: out.slice(0, 4), moodDays: rows.length};
+  }
+  function renderWeek(){
+    const days = weekDays(), mon = monday(cur), wd = weekdayNames();
+    $("epTitle").textContent = tx("week.title", {n: isoWeek(cur).w, date: new Intl.DateTimeFormat(loc(), {day:"numeric", month:"long"}).format(mon)});
+    const strip = $("strip"); strip.textContent = "";
+    const bools = trackers().filter(t => t.type === "bool" && t.side === "out");
+    days.forEach((k, i) => {
+      const d = state.days[k] || {};
+      const c = el("div", "dayc" + (k === keyOf(cur) ? " today" : ""));
+      const dot = el("span", "dot"); dot.title = tx("mood");
+      if(d.mood){ dot.style.background = MOOD_COL[d.mood-1]; dot.textContent = d.mood; }
+      const bar = el("span", "bar"); bar.title = tx("out.title");
+      const fill = el("i"); const done = bools.filter(t => valueOf(d, t) === true).length;
+      fill.style.width = (bools.length ? Math.round(100*done/bools.length) : 0) + "%"; bar.append(fill);
+      c.append(el("span", "wd", wd[i]), dot, bar); strip.append(c);
+    });
+
+    const ins = $("insights"); ins.textContent = "";
+    const {list, moodDays} = computeInsights();
+    list.forEach(x => {
+      const p = el("div", "insight");
+      const verdict = Math.abs(x.diff) < 0.3 ? tx("ins.same") : x.diff > 0 ? tx("ins.good") : tx("ins.opp");
+      const parts = tx("ins.sentence").split(/(\{yes\}|\{a\}|\{b\})/);
+      parts.forEach(part => {
+        if(part === "{yes}") p.append(document.createTextNode(x.yes));
+        else if(part === "{a}") p.append(el("b", null, fmt1(x.ma)));
+        else if(part === "{b}") p.append(el("b", null, fmt1(x.mb)));
+        else if(part) p.append(document.createTextNode(part));
+      });
+      p.append(document.createTextNode(verdict));
+      ins.append(p);
+    });
+    if(!list.length){
+      const need = Math.max(0, 4 - moodDays);
+      ins.append(el("p", "hint", need > 0 ? tx("ins.need", {n: need}) : tx("ins.flat")));
+    }
+
+    const wk = weekKey(cur), w = state.weeks[wk];
+    const cm = $("comment"); cm.className = "comment" + (w && w.help ? " help" : "");
+    cm.textContent = w && w.help ? tx("help") : (w && w.comment ? w.comment : "");
+
+    const wa = $("weekAnswers"); wa.textContent = "";
+    days.forEach((k, i) => {
+      const d = state.days[k];
+      if(!d || !d.qa || !d.qa.trim()) return;
+      const p = el("div", "insight");
+      p.append(el("div", "hint", wd[i] + " · " + questionFor(k)), el("div", null, d.qa));
+      wa.append(p);
+    });
+    if(!wa.childNodes.length) wa.append(el("p", "hint", tx("week.answersEmpty")));
+  }
+
+  // ---------- AI comment ----------
+  const RISK = /суицид|покончить с собой|убить себя|не хочу жить|не хочется жить|самоповрежд|порезать себя|режу себя|хочу умереть|kill myself|suicid|self[- ]?harm|want to die|end my life|nusižudyt|nenoriu gyventi|noriu mirti|susižalot|quitarme la vida|me tuer|envie de mourir|je veux mourir|me faire du mal|automutil|自杀|想死|不想活|伤害自己|自残|انتحار|أريد أن أموت|لا أريد أن أعيش|إيذاء نفسي|no quiero vivir|quiero morir|hacerme daño|autolesi/i;
+  let sample = null;
+  async function initSample(){
+    try{ sample = window.claude && window.claude.use ? await window.claude.use("sample") : null; }catch(e){ sample = null; }
+    if(!sample) $("askComment").hidden = true;
+  }
+  function weekSummary(){
+    const lines = [], wd = weekdayNames();
+    weekDays().forEach((k, i) => {
+      const d = state.days[k]; if(!d) return;
+      const parts = [];
+      if(d.mood) parts.push("mood " + d.mood + "/5");
+      trackers().forEach(t => {
+        const v = valueOf(d, t); if(!filled(v)) return;
+        const name = trName(t);
+        if(t.type === "bool") parts.push(name + ": " + (v ? "yes" : "no"));
+        else if(t.type === "number") parts.push(name + ": " + withUnit(v, t));
+        else if(t.type === "scale") parts.push(name + ": " + v + "/5");
+        else if(String(v).trim()) parts.push(name + ": “" + String(v).trim().slice(0, 300) + "”");
+      });
+      if(d.qa && d.qa.trim()) parts.push("question “" + questionFor(k) + "”, answer: “" + d.qa.trim().slice(0, 300) + "”");
+      if(parts.length) lines.push(wd[i] + ": " + parts.join("; "));
+    });
+    return lines;
+  }
+  function allText(){ return weekDays().map(k => { const d = state.days[k] || {}; return [d.qa || ""].concat(trackers().filter(t => t.type === "text").map(t => valueOf(d, t) || "")).join(" "); }).join(" "); }
+  $("askComment").onclick = async () => {
+    const wk = weekKey(cur), lines = weekSummary();
+    if(lines.length < 2){ $("comment").className = "comment"; $("comment").textContent = tx("cm.few"); return; }
+    if(RISK.test(allText())){ state.weeks[wk] = {help: true}; saveWeek(wk); renderWeek(); return; }
+    const btn = $("askComment"); btn.disabled = true; btn.textContent = tx("week.thinking");
+    const prompt = [
+      "You are the voice of Nosce, a journal-tracker of “inside and outside”. Write a short note on this person's week.",
+      "Voice rules:",
+      "1. Short: 2–4 sentences, no lists or headings.",
+      "2. Don't lecture or give generic advice. Notice something specific in their entries and, if it fits, end with one question.",
+      "3. Use only their own words and numbers below. Invent nothing.",
+      "4. Don't promise everything will be fine, and don't dramatise. Warm, calm, informal “you”, like an attentive friend. No emoji, no pathos, never joke at the person's expense.",
+      "5. Don't diagnose or act like a therapist. If the entries suggest they are in serious distress or danger, gently suggest talking to a real person: someone close, a trusted adult or a professional; if life is in danger, the emergency number 112.",
+      "6. Never mention being an AI or a model.",
+      "7. Write in " + L().aiLang + ".",
+      "",
+      "This week's entries:",
+      lines.join("\n")
+    ].join("\n");
+    try{
+      const r = await sample(prompt, {modelTier: "default"});
+      const text = (r && r.text ? r.text : "").trim();
+      if(text){ state.weeks[wk] = {comment: text}; saveWeek(wk); }
+    }catch(e){
+      $("comment").className = "comment";
+      if(e && e.code === "not_granted"){ btn.hidden = true; $("comment").textContent = tx("cm.off"); }
+      else if(e && e.code === "rate_limited") $("comment").textContent = tx("cm.rate");
+      else $("comment").textContent = tx("cm.err");
+      btn.disabled = false; btn.textContent = tx("week.ask");
+      return;
+    }
+    btn.disabled = false; btn.textContent = tx("week.ask");
+    renderWeek();
+  };
+
+  // ---------- quest ----------
+  function renderQuest(){
+    if(document.activeElement !== $("questName")) $("questName").value = state.config.quest || "";
+    const st = $("steps"); st.textContent = "";
+    (state.config.steps||[]).forEach((s, idx) => {
+      const row = el("div", "step");
+      const c = el("button", "chk", s.done ? "✓" : ""); c.type = "button"; c.setAttribute("aria-pressed", String(!!s.done)); c.setAttribute("aria-label", tx("quest.done"));
+      c.onclick = () => { state.config.steps[idx].done = !s.done; saveConfig(); render(); };
+      const t = el("span", null, s.text); t.style.flex = "1"; if(s.done){ t.style.textDecoration = "line-through"; t.style.color = "var(--muted)"; }
+      const rm = el("button", "rm", tx("remove")); rm.type = "button";
+      rm.onclick = () => { state.config.steps.splice(idx,1); saveConfig(); render(); };
+      row.append(c, t, rm); st.append(row);
+    });
+    if(!(state.config.steps||[]).length) st.append(el("p", "hint", tx("quest.empty")));
+  }
+
+  // ---------- settings / constructor ----------
+  function applyPreset(id){
+    const p = PRESETS.find(x => x.id === id); if(!p) return;
+    const list = trackers().slice();
+    p.items.forEach(tid => { if(!list.some(t => t.id === tid)) list.push(Object.assign({}, T[tid])); });
+    state.config.trackers = list;
+  }
+  function renderPresetChips(box, onPick, picked){
+    box.textContent = "";
+    PRESETS.forEach(p => {
+      const [nm, desc] = L().presets[p.id];
+      const b = el("button", "chip"); b.type = "button";
+      b.append(document.createTextNode(nm), el("small", null, desc));
+      if(picked) b.setAttribute("aria-pressed", String(picked.has(p.id)));
+      b.onclick = () => onPick(p.id, b);
+      box.append(b);
+    });
+  }
+  function renderSettings(){
+    renderPresetChips($("presets"), id => { if(id === "own"){ $("tName").focus(); return; } applyPreset(id); saveConfig(); render(); });
+    const box = $("trackEdit"); box.textContent = "";
+    trackers().forEach((t, idx) => {
+      const row = el("div", "step");
+      row.append(el("span", "side " + t.side, tx(t.side === "in" ? "side.in" : "side.out")));
+      const name = el("span", null, trName(t)); name.style.flex = "1";
+      row.append(name, el("span", "hint", tx("type." + t.type)));
+      const rm = el("button", "rm", tx("remove")); rm.type = "button";
+      rm.onclick = () => { state.config.trackers.splice(idx,1); saveConfig(); render(); };
+      row.append(rm); box.append(row);
+    });
+    if(!trackers().length) box.append(el("p", "hint", tx("set.empty")));
+  }
+  let tSide = "in", tType = "bool";
+  function segBind(id, set){ $(id).querySelectorAll("button").forEach(b => b.onclick = () => { $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); set(b.dataset.v); }); }
+  segBind("tSide", v => { tSide = v; });
+  segBind("tType", v => { tType = v; $("tNumRow").hidden = v !== "number"; $("tScaleRow").hidden = v !== "scale"; });
+  $("tAdd").onclick = () => {
+    const name = $("tName").value.trim().slice(0, 40); if(!name){ $("tName").focus(); return; }
+    if(trackers().length >= 14){ $("tName").value = ""; $("tName").placeholder = tx("set.max"); return; }
+    const t = {id: "c" + Date.now().toString(36), name, side: tSide, type: tType, custom: true};
+    if(tType === "number"){ const u = $("tUnit").value.trim().slice(0, 8); if(u) t.unit = u; const dir = $("tDir").value, g = parseFloat($("tGoal").value); if(dir && !isNaN(g)){ t.dir = dir; t.goal = g; } }
+    if(tType === "scale") t.good = $("tGood").value;
+    state.config.trackers = trackers().concat(t);
+    $("tName").value = ""; $("tUnit").value = ""; $("tGoal").value = ""; $("tDir").value = "";
+    saveConfig(); render();
+  };
+
+  // ---------- guide ----------
+  let gStep = 0; const gPicked = new Set(["calm","honest"]);
+  function showGuide(){
+    const G = L().guide;
+    const [t, p] = G[gStep];
+    $("gTitle").textContent = t; $("gText").textContent = p;
+    document.querySelector(".gbox").classList.toggle("intro", gStep === 0);
+    $("gDef").hidden = gStep !== 0; $("gDef").textContent = tx("nameDef");
+    const dots = $("gDots"); dots.textContent = "";
+    G.forEach((_, i) => dots.append(el("i", i <= gStep ? "on" : null)));
+    const last = gStep === G.length - 1;
+    $("gPresets").hidden = !last || (Array.isArray(state.config.trackers) && state.config.trackers.length > 0);
+    if(!$("gPresets").hidden) renderPresetChips($("gPresets"), (id, b) => { if(gPicked.has(id)) gPicked.delete(id); else gPicked.add(id); b.setAttribute("aria-pressed", String(gPicked.has(id))); }, gPicked);
+    $("gNext").textContent = tx(last ? "guide.start" : "guide.next");
+    $("guide").hidden = false; $("gNext").focus();
+  }
+  function closeGuide(apply){
+    $("guide").hidden = true;
+    try{ localStorage.setItem("character-arc-guide", "1"); }catch(e){}
+    if(!Array.isArray(state.config.trackers) || !state.config.trackers.length){
+      state.config.trackers = [];
+      const picks = apply && gPicked.size ? [...gPicked] : ["calm","honest"];
+      picks.forEach(applyPreset);
+    }
+    state.config.onboarded = true;
+    if(!state.config.lang) state.config.lang = lang;
+    saveConfig(); render();
+  }
+  let guideChecked = false;
+  function maybeGuide(){
+    if(!$("aboutView").hidden) return;
+    if(guideChecked) return; guideChecked = true;
+    let seen = false; try{ seen = localStorage.getItem("character-arc-guide") === "1"; }catch(e){}
+    if(state.config.onboarded && Array.isArray(state.config.trackers)) return;
+    if(seen && Array.isArray(state.config.trackers) && state.config.trackers.length) return;
+    gStep = 0; showGuide();
+  }
+  $("gNext").onclick = () => { if(gStep < L().guide.length - 1){ gStep++; showGuide(); } else closeGuide(true); };
+  $("gSkip").onclick = () => closeGuide(false);
+  $("openGuide").onclick = () => { gStep = 0; showGuide(); };
+  document.addEventListener("keydown", e => { if(e.key === "Escape" && !$("guide").hidden) closeGuide(false); });
+
+
+  // ---------- about page (the official page lives in the same app) ----------
+  function renderAbout(){
+    $("lpIntro").textContent = L().guide[0][1];
+    $("lpH1").textContent = L().guide[1][0];
+    const sh = $("lpSheet"); sh.textContent = "";
+    const top = el("div", "top"); const l = el("div"); l.append(el("div", "label", L().defaultName), el("div", "nm", "Alex"));
+    const lv = el("div", "lv"); lv.append(el("b", null, "4"), el("span", null, L().levels[3])); top.append(l, lv);
+    const xp = el("div", "lp-xp"); xp.append(el("i"));
+    const hv = el("div", "lp-halves");
+    const hin = el("div", "lp-half in"); hin.append(el("b", null, tx("in.title")), el("span", null, tx("mood") + " 4/5"), el("span", null, L().tr.honest[0] + ":"), el("span", null, tx("lpQuote")));
+    const hout = el("div", "lp-half out"); hout.append(el("b", null, tx("out.title")), el("span", null, L().tr.sleep[0] + " " + fmtN(8) + " " + L().hours + " ✓"), el("span", null, L().tr.screen[0] + " " + fmtN(1.5) + " " + L().hours + " ✓"), el("span", null, L().tr.sport[0] + " ✓"));
+    hv.append(hin, hout);
+    const ins = el("div", "insight");
+    const yes = tx("ins.numGe", {name: L().tr.sleep[0], g: fmtN(8) + " " + L().hours});
+    tx("ins.sentence").split(/(\{yes\}|\{a\}|\{b\})/).forEach(part => {
+      if(part === "{yes}") ins.append(document.createTextNode(yes));
+      else if(part === "{a}") ins.append(el("b", null, fmt1(4.2)));
+      else if(part === "{b}") ins.append(el("b", null, fmt1(2.6)));
+      else if(part) ins.append(document.createTextNode(part));
+    });
+    sh.append(top, xp, hv, ins, el("div", "label", tx("lpExample")));
+    const st = $("lpSteps"); st.textContent = "";
+    L().lpSteps.forEach(([n, h, p]) => { const c = el("div", "lp-step"); c.append(el("span", "n", n), el("h3", null, h), el("p", null, p)); st.append(c); });
+    const it = $("lpItems"); it.textContent = "";
+    L().lpItems.forEach(([b, sp]) => { const li = el("li"); li.append(el("b", null, b), el("span", null, sp)); it.append(li); });
+    const fb = $("lpFactsBox"); fb.textContent = "";
+    [0, 1].forEach(i => { const c = el("div", "fact"); c.append(el("p", null, L().facts[i])); const a = el("a", null, FACT_META[i].src); a.href = FACT_META[i].url; a.target = "_blank"; a.rel = "noopener"; c.append(a); fb.append(c); });
+    const box = $("langs2"); box.textContent = "";
+    LANGS.forEach(([code, label]) => { const b = el("button", null, label); b.type = "button"; b.lang = code; b.setAttribute("aria-pressed", String(code === lang)); b.onclick = () => setLang(code, true); box.append(b); });
+  }
+  function showView(v){
+    $("aboutView").hidden = v !== "about"; $("privacyView").hidden = v !== "privacy"; $("appView").hidden = v === "about" || v === "privacy";
+    window.scrollTo(0, 0);
+    if(v === "app") maybeGuide();
+  }
+  document.querySelectorAll("[data-open-app]").forEach(b => b.onclick = () => { if(location.hash) history.replaceState(null, "", location.pathname + location.search); showView("app"); });
+  $("openAbout").onclick = () => { location.hash = "about"; };
+  window.addEventListener("hashchange", () => showView(location.hash === "#about" ? "about" : location.hash === "#privacy" ? "privacy" : "app"));
+  $("openPrivacy").onclick = () => { location.hash = "privacy"; };
+  $("pvBack").onclick = () => { history.back(); };
+
+  // ---------- reset entries (keeps trackers, quest and name) ----------
+  $("rsBtn").onclick = () => {
+    const n = Object.keys(state.days).length;
+    $("rsMsg").textContent = "";
+    $("rsText").textContent = tx("rsConfirm", {n});
+    $("rsBox").hidden = false; $("rsBtn").hidden = true; $("rsNo").focus();
+  };
+  $("rsNo").onclick = () => { $("rsBox").hidden = true; $("rsBtn").hidden = false; };
+  $("rsYes").onclick = async () => {
+    $("rsYes").disabled = true; $("rsYes").textContent = tx("rsWorking");
+    const dayKeys = Object.keys(state.days), weekKeys = Object.keys(state.weeks);
+    if(mode === "cloud" && col){
+      for(const k of dayKeys){ clearTimeout(timers["d-"+k]); try{ await col.doc("d-"+k).delete(); }catch(e){} }
+      for(const k of weekKeys){ clearTimeout(timers["w-"+k]); try{ await col.doc("w-"+k).delete(); }catch(e){} }
+    }
+    state.days = {}; state.weeks = {};
+    saveLocal();
+    $("rsYes").disabled = false; $("rsYes").textContent = tx("rsYes");
+    $("rsBox").hidden = true; $("rsBtn").hidden = false;
+    $("rsMsg").textContent = tx("rsDone");
+    render();
+  };
+
+  // ---------- site extras: calendar reminder, backup, offline ----------
+  function saveFile(name, text, type){
+    const blob = new Blob([text], {type}); const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+  const icsEsc = t => String(t).replace(/\\/g, "\\\\").replace(/[,;]/g, m => "\\" + m).replace(/\n/g, "\\n");
+  $("remBtn").onclick = () => {
+    const [hh, mm] = ($("remTime").value || "21:00").split(":");
+    const d = new Date(); const ymd = d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate());
+    const now = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+    const ics = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Nosce//Reminder//EN","CALSCALE:GREGORIAN","BEGIN:VEVENT",
+      "UID:nosce-daily-" + Date.now() + "@nosce","DTSTAMP:" + now,"DTSTART:" + ymd + "T" + pad(+hh) + pad(+mm) + "00","DURATION:PT5M","RRULE:FREQ=DAILY",
+      "SUMMARY:" + icsEsc(tx("remTitle")),"DESCRIPTION:" + icsEsc(tx("remDesc")),
+      "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:" + icsEsc(tx("remTitle")),"TRIGGER:PT0M","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
+    saveFile("nosce-reminder.ics", ics, "text/calendar");
+    $("remMsg").textContent = tx("remDone");
+  };
+  $("bkSave").onclick = () => { saveFile("nosce-backup-" + todayKey() + ".json", JSON.stringify({app:"nosce", v:1, state}, null, 1), "application/json"); };
+  $("bkLoad").onclick = () => $("bkFile").click();
+  $("bkFile").onchange = e => {
+    const f = e.target.files && e.target.files[0]; if(!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try{
+        const j = JSON.parse(r.result);
+        if(!j || j.app !== "nosce" || !j.state || typeof j.state !== "object") throw 0;
+        state.config = Object.assign({quest:"", steps:[]}, j.state.config || {});
+        state.days = j.state.days || {}; state.weeks = j.state.weeks || {};
+        saveLocal(); $("bkMsg").textContent = tx("bkOk"); render();
+      }catch(err){ $("bkMsg").textContent = tx("bkBad"); }
+      e.target.value = "";
+    };
+    r.readAsText(f);
+  };
+  if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+  // ---------- events ----------
+  $("prevDay").onclick = () => { cur.setDate(cur.getDate()-1); render(); };
+  $("nextDay").onclick = () => { if(keyOf(cur) !== todayKey()){ cur.setDate(cur.getDate()+1); render(); } };
+  $("todayBtn").onclick = () => { cur = new Date(); cur.setHours(12,0,0,0); render(); };
+  $("dayA").oninput = e => { const k = keyOf(cur); dayOf(k).qa = e.target.value; saveDay(k); $("dayXp").textContent = tx("day.xp", {x: dayXP(state.days[k])}); };
+  $("dayA").onblur = render;
+  $("charName").oninput = e => { const v = e.target.value.trim().slice(0,40); state.config.name = DEFAULT_NAMES.has(v) ? "" : v; saveConfig(); };
+  $("questName").oninput = e => { state.config.quest = e.target.value.slice(0,120); saveConfig(); };
+  function addStep(){ const v = $("newStep").value.trim(); if(!v) return; state.config.steps = (state.config.steps||[]).concat({text:v.slice(0,120), done:false}); $("newStep").value = ""; saveConfig(); render(); }
+  $("addStep").onclick = addStep; $("newStep").onkeydown = e => { if(e.key === "Enter") addStep(); };
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#tabs button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    document.querySelectorAll(".tabpane").forEach(p => { p.hidden = p.id !== "tab-" + b.dataset.tab; });
+  });
+
+  loadLocal();
+  migrate();
+  if(state.config.lang && I18N[state.config.lang]) lang = state.config.lang;
+  applyStatic();
+  render();
+  {
+    let seen = false; try{ seen = localStorage.getItem("character-arc-guide") === "1"; }catch(e){}
+    const fresh = !seen && !state.config.onboarded && !Object.keys(state.days).length;
+    showView(location.hash === "#privacy" ? "privacy" : location.hash === "#about" || fresh ? "about" : "app");
+  }
+  initSample();
+  initCloud();
+  setTimeout(maybeGuide, window.claude && window.claude.use ? 6000 : 0);
+})();
+</script>
+</body>
+</html>
