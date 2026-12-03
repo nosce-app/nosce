@@ -1,5 +1,5 @@
 // Nosce offline support: keep the app shell on the device, refresh it in the background.
-const CACHE = "nosce-v2-0";
+const CACHE = "nosce-v3-0";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
