@@ -233,6 +233,27 @@ select{flex:1;min-width:0}
 .danger{border:none;background:var(--danger);color:#fff;border-radius:2px;padding:10px 16px;font-weight:700}
 .legal{display:flex;flex-direction:column;gap:12px;max-width:44em}
 .legal p{margin:0}
+
+/* looks that unlock with levels: same stone-and-candle idea, other materials */
+:root[data-skin="mare"]{--bg:#D3D9DB;--surface:#E1E6E8;--raised:#EEF1F2;--ink:#1C2327;--muted:#56636A;--line:#A9B5BA;--hair:#C2CBCF;--flame:#2C6E78;--on-flame:#F2FAFB}
+@media (prefers-color-scheme: dark){:root[data-skin="mare"]:not([data-theme="light"]){--bg:#0F1518;--surface:#161E22;--raised:#1D272C;--ink:#E2EAEC;--muted:#93A3AA;--line:#33434A;--hair:#25323A;--flame:#5FB3BE;--on-flame:#0B1416;color-scheme:dark}}
+:root[data-skin="mare"][data-theme="dark"]{--bg:#0F1518;--surface:#161E22;--raised:#1D272C;--ink:#E2EAEC;--muted:#93A3AA;--line:#33434A;--hair:#25323A;--flame:#5FB3BE;--on-flame:#0B1416;color-scheme:dark}
+:root[data-skin="silva"]{--bg:#D6D9CC;--surface:#E3E6DA;--raised:#EFF1E8;--ink:#1F241A;--muted:#5B6352;--line:#AEB5A0;--hair:#C6CCB9;--flame:#5A7330;--on-flame:#F6FAEE}
+@media (prefers-color-scheme: dark){:root[data-skin="silva"]:not([data-theme="light"]){--bg:#12150E;--surface:#191D14;--raised:#20261A;--ink:#E3E8D8;--muted:#9AA38B;--line:#3A4430;--hair:#2A3222;--flame:#9DBB5E;--on-flame:#11160A;color-scheme:dark}}
+:root[data-skin="silva"][data-theme="dark"]{--bg:#12150E;--surface:#191D14;--raised:#20261A;--ink:#E3E8D8;--muted:#9AA38B;--line:#3A4430;--hair:#2A3222;--flame:#9DBB5E;--on-flame:#11160A;color-scheme:dark}
+:root[data-skin="aurora"]{--bg:#E0D4CF;--surface:#EBE1DD;--raised:#F5EEEB;--ink:#2A1D1A;--muted:#6E5A55;--line:#C2ACA5;--hair:#D6C5BF;--flame:#A8432C;--on-flame:#FFF4F0}
+@media (prefers-color-scheme: dark){:root[data-skin="aurora"]:not([data-theme="light"]){--bg:#1A1110;--surface:#221715;--raised:#2B1E1B;--ink:#F0E2DD;--muted:#AE968F;--line:#4D3631;--hair:#3A2925;--flame:#E07A5C;--on-flame:#1E0F0B;color-scheme:dark}}
+:root[data-skin="aurora"][data-theme="dark"]{--bg:#1A1110;--surface:#221715;--raised:#2B1E1B;--ink:#F0E2DD;--muted:#AE968F;--line:#4D3631;--hair:#3A2925;--flame:#E07A5C;--on-flame:#1E0F0B;color-scheme:dark}
+:root[data-skin="nox"],:root[data-skin="nox"][data-theme="light"],:root[data-skin="nox"][data-theme="dark"]{--bg:#0D1016;--surface:#131722;--raised:#1A1F2C;--ink:#E4E6EC;--muted:#8F95A6;--line:#2E3446;--hair:#222838;--flame:#D9C38A;--on-flame:#14120A;color-scheme:dark}
+.skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.skin{border:1px solid var(--line);background:var(--raised);border-radius:2px;padding:10px;text-align:start;display:flex;flex-direction:column;gap:6px}
+.skin[aria-pressed="true"]{border-color:var(--ink);outline:1px solid var(--ink)}
+.skin:disabled{opacity:.5;cursor:default}
+.skin .sw{display:flex;height:18px;border:1px solid var(--line)}
+.skin .sw i{flex:1}
+.skin b{font-family:var(--f-carve);font-size:13px;letter-spacing:.18em;text-transform:uppercase}
+.skin span{font-size:12px;color:var(--muted)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:2px;font-weight:700;z-index:30;max-width:calc(100% - 32px);text-align:center}
 </style>
 </head>
 <body>
@@ -368,6 +389,11 @@ select{flex:1;min-width:0}
       <div class="row"><button class="primary" id="tAdd" data-i18n="add"></button></div>
     </div>
     <div class="field addform">
+      <span class="label" data-i18n="skinLabel"></span>
+      <span class="hint" data-i18n="skinHint"></span>
+      <div class="skins" id="skins"></div>
+    </div>
+    <div class="field addform">
       <span class="label" data-i18n="rsLabel"></span>
       <span class="hint" data-i18n="rsHint"></span>
       <div class="row"><button class="ghost" id="rsBtn" data-i18n="rsBtn"></button></div>
@@ -390,6 +416,8 @@ select{flex:1;min-width:0}
 
   <footer>Nosce · <span data-i18n="version"></span> 3.0 · <button class="linkbtn" id="openGuide" data-i18n="guide.open"></button> · <button class="linkbtn" id="openAbout" data-i18n="lpAbout"></button> · <button class="linkbtn" id="openPrivacy" data-i18n="pvLink"></button></footer>
 </div>
+
+<div class="toast" id="toast" role="status" hidden></div>
 
 <div class="guide" id="guide" hidden role="dialog" aria-modal="true" aria-labelledby="gTitle">
   <div class="gbox">
@@ -476,6 +504,11 @@ ru: {
   pvText:["Nosce не собирает твои данные. Всё, что ты записываешь (настроение, ответы, отметки) хранится только в браузере на твоём устройстве.", "У нас нет сервера с твоими записями, нет аккаунтов, рекламы и трекеров. Мы не можем прочитать твои записи, даже если бы захотели.", "Если очистить данные браузера или удалить приложение, записи пропадут. Поэтому время от времени сохраняй резервную копию в «Настройках».", "Шрифты загружаются с Google Fonts. Google при этом видит только то, что страница открыта, но не твои записи.", "Nosce не заменяет помощь специалиста. Если тебе очень тяжело, поговори с живым человеком. При опасности для жизни звони 112."],
   tosTitle:"Условия использования",
   tosText:["Nosce бесплатный и предоставляется как есть. Мы стараемся, чтобы он работал хорошо, но не можем обещать, что в нём никогда не будет ошибок.", "Nosce помогает замечать своё состояние. Он не ставит диагнозов, не лечит и не заменяет врача или психолога.", "Твои записи принадлежат тебе. Ты сам решаешь, что писать, и сам отвечаешь за резервные копии.", "Пользуясь Nosce, ты соглашаешься с этими условиями. Если они изменятся, мы обновим эту страницу."],
+  skinLabel:"Оформление",
+  skinHint:"Новые оформления открываются вместе с уровнями персонажа.",
+  skinLocked:"с уровня {n}",
+  skinNew:"Открыто новое оформление: {name}",
+  skinNames:{"lapis": "Камень", "mare": "Море", "silva": "Лес", "aurora": "Рассвет", "nox": "Ночь"},
   nameDef:"[но́ске] · латынь, «познай»",
   guide:[["Nosce","Над входом в храм Аполлона в Дельфах больше двух тысяч лет назад было написано: «Познай самого себя». По-латыни: Nosce te ipsum. Это приложение про то же самое, только у тебя в кармане."],["Узнай себя за 7 дней","Здесь на первом месте человек. Это твой персонаж: он растёт, когда растёшь ты. Нажми на имя вверху и назови его как хочешь."],["Внутри и снаружи","Внутри ты отмечаешь, как ты: настроение и то, что чувствуешь. Снаружи отмечаешь, что ты делал: сон, телефон, привычки. Заполняй, что хочешь, обязательного нет."],["Один вопрос в день","Каждый день тебя ждёт один вопрос к себе. Можно ответить одним словом или пропустить. Через неделю во вкладке «Неделя» появятся связи: как то, что ты делаешь, влияет на то, как ты себя чувствуешь."],["Собери персонажа","Выбери, с чего начать. Можно несколько. Потом всё меняется во вкладке «Настройки»."]],
   presets:{calm:["Спокойствие","тревога, сон, телефон"],honest:["Честность с собой","был ли собой, честно о себе, что не сказал"],level:["Прокачка","спорт, учёба, шаг к квесту, сон"],own:["Свой набор","начать с чистого листа"]},
@@ -556,6 +589,11 @@ en: {
   pvText:["Nosce doesn't collect your data. Everything you write down (mood, answers, check-ins) is stored only in the browser on your device.", "There's no server with your entries, no accounts, no ads and no trackers. We couldn't read your entries even if we wanted to.", "If you clear your browser data or remove the app, your entries are gone. So save a backup in “Settings” from time to time.", "Fonts load from Google Fonts. Google only sees that the page was opened, not what you write.", "Nosce is not a substitute for professional help. If things are really hard, talk to a real person. If your life is in danger, call your local emergency number (112 in Europe)."],
   tosTitle:"Terms of use",
   tosText:["Nosce is free and provided as is. We try hard to make it work well, but we can't promise it will never have bugs.", "Nosce helps you notice how you are. It doesn't diagnose, treat or replace a doctor or therapist.", "Your entries belong to you. You decide what to write and you're responsible for your own backups.", "By using Nosce you agree to these terms. If they change, we'll update this page."],
+  skinLabel:"Look",
+  skinHint:"New looks unlock as your character levels up.",
+  skinLocked:"from level {n}",
+  skinNew:"New look unlocked: {name}",
+  skinNames:{"lapis": "Stone", "mare": "Sea", "silva": "Forest", "aurora": "Dawn", "nox": "Night"},
   nameDef:"[NOS-keh] · Latin for “know”",
   guide:[["Nosce","More than two thousand years ago, the entrance to Apollo’s temple at Delphi carried the words “Know thyself”. In Latin: Nosce te ipsum. This app is about the same thing, just in your pocket."],["Meet yourself in 7 days","Here, the person comes first. This is your character: it grows when you grow. Tap the name at the top and call it whatever you like."],["Inside and outside","Inside is how you are: your mood and what you feel. Outside is what you did: sleep, phone, habits. Fill in what you want; nothing is required."],["One question a day","Each day there's one question for yourself. Answer in one word or skip it. After a week, the “Week” tab shows links: how what you do affects how you feel."],["Build your character","Choose where to start. You can pick several. You can change everything later in “Settings”."]],
   presets:{calm:["Calm","anxiety, sleep, phone"],honest:["Honest with yourself","were you yourself, honest about you, what you didn't say"],level:["Level up","sport, study, quest step, sleep"],own:["Your own set","start from a blank page"]},
@@ -636,6 +674,11 @@ lt: {
   pvText:["Nosce nerenka tavo duomenų. Viskas, ką užrašai (nuotaika, atsakymai, žymės) saugoma tik naršyklėje tavo įrenginyje.", "Neturime serverio su tavo įrašais, nėra paskyrų, reklamų ir sekiklių. Net jei norėtume, tavo įrašų perskaityti negalėtume.", "Jei išvalysi naršyklės duomenis arba ištrinsi programėlę, įrašai dings. Todėl kartais išsaugok atsarginę kopiją skiltyje „Nustatymai“.", "Šriftai įkeliami iš Google Fonts. Google mato tik tai, kad puslapis atidarytas, bet ne tavo įrašus.", "Nosce nepakeičia specialisto pagalbos. Jei tau labai sunku, pasikalbėk su gyvu žmogumi. Jei kyla pavojus gyvybei, skambink 112."],
   tosTitle:"Naudojimo sąlygos",
   tosText:["Nosce yra nemokama ir teikiama tokia, kokia yra. Stengiamės, kad veiktų gerai, bet negalime pažadėti, kad niekada nebus klaidų.", "Nosce padeda pastebėti savo būseną. Ji nenustato diagnozių, negydo ir nepakeičia gydytojo ar psichologo.", "Tavo įrašai priklauso tau. Tu sprendi, ką rašyti, ir pats atsakai už atsargines kopijas.", "Naudodamasis Nosce sutinki su šiomis sąlygomis. Jei jos pasikeis, atnaujinsime šį puslapį."],
+  skinLabel:"Išvaizda",
+  skinHint:"Naujos išvaizdos atsiveria kylant personažo lygiui.",
+  skinLocked:"nuo {n} lygio",
+  skinNew:"Atrakinta nauja išvaizda: {name}",
+  skinNames:{"lapis": "Akmuo", "mare": "Jūra", "silva": "Miškas", "aurora": "Aušra", "nox": "Naktis"},
   nameDef:"[nòske] · lotyniškai „pažink“",
   guide:[["Nosce","Daugiau nei prieš du tūkstančius metų virš įėjimo į Apolono šventyklą Delfuose buvo užrašyta: „Pažink save“. Lotyniškai: Nosce te ipsum. Ši programėlė apie tą patį, tik tavo kišenėje."],["Pažink save per 7 dienas","Čia pirmiausia žmogus. Tai tavo personažas: jis auga, kai augi tu. Paspausk vardą viršuje ir pavadink jį kaip nori."],["Viduje ir išorėje","Viduje žymi, kaip tu: nuotaiką ir tai, ką jauti. Išorėje žymi, ką veikei: miegą, telefoną, įpročius. Pildyk, ką nori, privalomų dalykų nėra."],["Vienas klausimas per dieną","Kasdien tavęs laukia vienas klausimas sau. Gali atsakyti vienu žodžiu arba praleisti. Po savaitės skiltyje „Savaitė“ atsiras ryšiai: kaip tai, ką darai, veikia tai, kaip jautiesi."],["Susikurk personažą","Pasirink, nuo ko pradėti. Galima kelis. Vėliau viską pakeisi skiltyje „Nustatymai“."]],
   presets:{calm:["Ramybė","nerimas, miegas, telefonas"],honest:["Sąžiningai su savimi","ar buvai savimi, atvirai apie save, ko nepasakei"],level:["Tobulėjimas","sportas, mokslai, misijos žingsnis, miegas"],own:["Savas rinkinys","pradėti nuo švaraus lapo"]},
@@ -716,6 +759,11 @@ es: {
   pvText:["Nosce no recoge tus datos. Todo lo que escribes (ánimo, respuestas, marcas) se guarda solo en el navegador de tu dispositivo.", "No hay ningún servidor con tus entradas, ni cuentas, ni anuncios, ni rastreadores. Aunque quisiéramos, no podríamos leer tus entradas.", "Si borras los datos del navegador o eliminas la app, tus entradas desaparecen. Por eso, guarda de vez en cuando una copia en «Ajustes».", "Las fuentes se cargan desde Google Fonts. Google solo ve que se abrió la página, no lo que escribes.", "Nosce no sustituye la ayuda profesional. Si lo estás pasando muy mal, habla con una persona de carne y hueso. Si tu vida corre peligro, llama al 112."],
   tosTitle:"Condiciones de uso",
   tosText:["Nosce es gratis y se ofrece tal cual. Nos esforzamos para que funcione bien, pero no podemos prometer que nunca tenga errores.", "Nosce te ayuda a notar cómo estás. No diagnostica, no trata y no sustituye a un médico o psicólogo.", "Tus entradas son tuyas. Tú decides qué escribir y eres responsable de tus copias de seguridad.", "Al usar Nosce aceptas estas condiciones. Si cambian, actualizaremos esta página."],
+  skinLabel:"Aspecto",
+  skinHint:"Nuevos aspectos se desbloquean al subir de nivel.",
+  skinLocked:"desde el nivel {n}",
+  skinNew:"Nuevo aspecto desbloqueado: {name}",
+  skinNames:{"lapis": "Piedra", "mare": "Mar", "silva": "Bosque", "aurora": "Amanecer", "nox": "Noche"},
   nameDef:"[NÓS-ke] · latín, «conoce»",
   guide:[["Nosce","Hace más de dos mil años, sobre la entrada del templo de Apolo en Delfos, estaba escrito: «Conócete a ti mismo». En latín: Nosce te ipsum. Esta app trata de lo mismo, pero en tu bolsillo."],["Conócete en 7 días","Aquí la persona es lo primero. Este es tu personaje: crece cuando creces tú. Toca el nombre de arriba y llámalo como quieras."],["Dentro y fuera","Dentro es cómo estás: tu ánimo y lo que sientes. Fuera es lo que hiciste: sueño, móvil, hábitos. Rellena lo que quieras; nada es obligatorio."],["Una pregunta al día","Cada día te espera una pregunta para ti. Puedes responder con una palabra o saltarla. Tras una semana, en «Semana» verás relaciones: cómo lo que haces influye en cómo te sientes."],["Crea tu personaje","Elige por dónde empezar. Puedes elegir varios. Luego puedes cambiarlo todo en «Ajustes»."]],
   presets:{calm:["Calma","ansiedad, sueño, móvil"],honest:["Honestidad contigo","si fuiste tú mismo, sincero sobre ti, lo que no dijiste"],level:["Subir de nivel","deporte, estudio, paso de la misión, sueño"],own:["Tu propio conjunto","empezar desde cero"]},
@@ -771,6 +819,11 @@ fr: {
   pvText:["Nosce ne collecte pas tes données. Tout ce que tu notes (humeur, réponses, cases cochées) est stocké uniquement dans le navigateur de ton appareil.","Il n'y a ni serveur avec tes entrées, ni comptes, ni publicité, ni traceurs. Même si on le voulait, on ne pourrait pas lire tes entrées.","Si tu effaces les données du navigateur ou supprimes l'appli, tes entrées disparaissent. Alors fais de temps en temps une sauvegarde dans « Réglages ».","Les polices viennent de Google Fonts. Google voit seulement que la page a été ouverte, pas ce que tu écris.","Nosce ne remplace pas l'aide d'un professionnel. Si c'est vraiment dur, parle à une vraie personne. Si ta vie est en danger, appelle le numéro d'urgence local (112 en Europe)."],
   tosTitle:"Conditions d'utilisation",
   tosText:["Nosce est gratuit et fourni tel quel. On fait de notre mieux pour qu'il marche bien, mais on ne peut pas promettre qu'il n'aura jamais de bugs.", "Nosce t'aide à remarquer comment tu vas. Il ne pose pas de diagnostic, ne soigne pas et ne remplace pas un médecin ou un psy.", "Tes entrées t'appartiennent. Tu décides quoi écrire et tu es responsable de tes sauvegardes.", "En utilisant Nosce, tu acceptes ces conditions. Si elles changent, on mettra cette page à jour."],
+  skinLabel:"Apparence",
+  skinHint:"De nouvelles apparences se débloquent quand ton personnage monte de niveau.",
+  skinLocked:"dès le niveau {n}",
+  skinNew:"Nouvelle apparence débloquée : {name}",
+  skinNames:{"lapis": "Pierre", "mare": "Mer", "silva": "Forêt", "aurora": "Aube", "nox": "Nuit"},
   nameDef:"[NOS-ké] · en latin, « connais »",
   guide:[["Nosce","Il y a plus de deux mille ans, à l'entrée du temple d'Apollon à Delphes, on pouvait lire : « Connais-toi toi-même ». En latin : Nosce te ipsum. Cette appli parle de la même chose, mais dans ta poche."],["Rencontre-toi en 7 jours","Ici, la personne passe d'abord. Voici ton personnage : il grandit quand tu grandis. Touche le nom en haut et appelle-le comme tu veux."],["Dedans et dehors","Dedans, c'est comment tu vas : ton humeur et ce que tu ressens. Dehors, c'est ce que tu as fait : sommeil, téléphone, habitudes. Remplis ce que tu veux, rien n'est obligatoire."],["Une question par jour","Chaque jour, une question t'attend. Réponds en un mot ou passe. Après une semaine, l'onglet « Semaine » montre les liens : comment ce que tu fais influence ce que tu ressens."],["Crée ton personnage","Choisis par où commencer. Tu peux en prendre plusieurs. Tout se change ensuite dans « Réglages »."]],
   presets:{calm:["Calme","anxiété, sommeil, téléphone"],honest:["Honnête avec soi","as-tu été toi-même, honnête sur toi, ce que tu n'as pas dit"],level:["Monter de niveau","sport, études, étape de quête, sommeil"],own:["Ton propre ensemble","partir d'une page blanche"]},
@@ -824,6 +877,11 @@ zh: {
   pvText:["Nosce 不收集你的数据。你记下的一切（心情、回答、打卡）都只保存在你设备的浏览器里。","我们没有存放你记录的服务器，没有账号、广告和追踪器。就算想看，我们也看不到你的记录。","如果你清除浏览器数据或删除应用，记录就会消失。所以请时不时在「设置」里保存一份备份。","字体来自 Google Fonts。Google 只能看到页面被打开，看不到你写了什么。","Nosce 不能代替专业帮助。如果你真的很难受，请和一个真实的人聊聊。如有生命危险，请拨打当地急救电话。"],
   tosTitle:"使用条款",
   tosText:["Nosce 免费，按现状提供。我们尽力让它好用，但无法保证永远没有错误。", "Nosce 帮助你觉察自己的状态。它不做诊断、不提供治疗，也不能代替医生或心理咨询师。", "你的记录属于你。写什么由你决定，备份也由你自己负责。", "使用 Nosce 即表示你同意这些条款。如有变更，我们会更新本页面。"],
+  skinLabel:"外观",
+  skinHint:"角色升级时会解锁新外观。",
+  skinLocked:"{n} 级解锁",
+  skinNew:"解锁新外观：{name}",
+  skinNames:{"lapis": "石", "mare": "海", "silva": "林", "aurora": "晨", "nox": "夜"},
   nameDef:"[NOS-ke] · 拉丁语，意为「认识」",
   guide:[["Nosce","两千多年前，德尔斐阿波罗神庙的入口处刻着：「认识你自己」。拉丁语是 Nosce te ipsum。这个应用讲的是同一件事，只不过就在你的口袋里。"],["7 天遇见自己","在这里，人最重要。这是你的角色：你成长，它就成长。点一下上面的名字，给它起个你喜欢的名字。"],["内在与外在","内在是你怎么样：心情和你的感受。外在是你做了什么：睡眠、手机、习惯。想填什么就填什么，没有必填项。"],["每天一个问题","每天都有一个问自己的问题等着你。可以一个词回答，也可以跳过。一周后，「本周」页会显示关联：你做的事如何影响你的感受。"],["打造你的角色","选一个起点，可以选多个。之后都能在「设置」里修改。"]],
   presets:{calm:["平静","焦虑、睡眠、手机"],honest:["对自己诚实","是否做了自己、坦诚面对自己、没说出口的话"],level:["升级","运动、学习、任务步骤、睡眠"],own:["自定义组合","从一张白纸开始"]},
@@ -877,6 +935,11 @@ ar: {
   pvText:["لا يجمع Nosce بياناتك. كل ما تسجّله (المزاج والإجابات والعلامات) يُحفظ فقط في متصفح جهازك.","لا يوجد خادم يحتفظ بمدخلاتك، ولا حسابات ولا إعلانات ولا أدوات تتبّع. حتى لو أردنا، لا نستطيع قراءة ما تكتبه.","إذا مسحت بيانات المتصفح أو حذفت التطبيق، ستختفي مدخلاتك. لذلك احفظ نسخة احتياطية من حين لآخر في «الإعدادات».","تُحمَّل الخطوط من Google Fonts. ترى Google فقط أن الصفحة فُتحت، لا ما تكتبه.","لا يغني Nosce عن مساعدة المختصين. إذا كان الأمر صعبًا حقًا، تحدّث إلى شخص حقيقي. إذا كانت حياتك في خطر، فاتصل برقم الطوارئ المحلي."],
   tosTitle:"شروط الاستخدام",
   tosText:["Nosce مجاني ويُقدَّم كما هو. نبذل جهدنا ليعمل جيدًا، لكن لا يمكننا أن نعد بألا تكون فيه أخطاء أبدًا.", "يساعدك Nosce على ملاحظة حالك. لا يشخّص ولا يعالج ولا يغني عن طبيب أو مختص نفسي.", "مدخلاتك ملك لك. أنت تقرر ماذا تكتب، وأنت مسؤول عن نسخك الاحتياطية.", "باستخدامك Nosce فإنك توافق على هذه الشروط. إذا تغيّرت، سنحدّث هذه الصفحة."],
+  skinLabel:"المظهر",
+  skinHint:"تُفتح مظاهر جديدة مع ارتفاع مستوى شخصيتك.",
+  skinLocked:"من المستوى {n}",
+  skinNew:"تم فتح مظهر جديد: {name}",
+  skinNames:{"lapis": "حجر", "mare": "بحر", "silva": "غابة", "aurora": "فجر", "nox": "ليل"},
   nameDef:"[نوسْكِه] · باللاتينية «اعرِفْ»",
   guide:[["Nosce","قبل أكثر من ألفي عام، كُتب على مدخل معبد أبولو في دلفي: «اعرف نفسك». وباللاتينية: Nosce te ipsum. هذا التطبيق عن الشيء نفسه، لكن في جيبك."],["تعرّف إلى نفسك في 7 أيام","هنا، الإنسان أولًا. هذه شخصيتك: تكبر حين تكبر أنت. اضغط على الاسم في الأعلى وسمِّها كما تشاء."],["الداخل والخارج","الداخل هو حالك: مزاجك وما تشعر به. والخارج هو ما فعلته: النوم والهاتف والعادات. املأ ما تريد، لا شيء إلزامي."],["سؤال واحد في اليوم","كل يوم ينتظرك سؤال لنفسك. أجب بكلمة واحدة أو تخطَّه. بعد أسبوع، تُظهر صفحة «الأسبوع» الروابط: كيف يؤثر ما تفعله في شعورك."],["اصنع شخصيتك","اختر من أين تبدأ. يمكنك اختيار أكثر من واحدة. وكل شيء يمكن تغييره لاحقًا في «الإعدادات»."]],
   presets:{calm:["الهدوء","القلق، النوم، الهاتف"],honest:["الصدق مع النفس","هل كنت نفسك، صراحة عن نفسك، ما لم تقله"],level:["الارتقاء","الرياضة، الدراسة، خطوة المهمة، النوم"],own:["مجموعتك الخاصة","ابدأ من صفحة بيضاء"]},
@@ -1146,6 +1209,7 @@ const FACT_META = [
     renderWeek();
     renderQuest();
     renderSettings();
+    applySkin(); renderSkins(); checkUnlocks();
   }
 
   function renderSide(side, box, k, d){
@@ -1586,6 +1650,38 @@ const FACT_META = [
     r.readAsText(f);
   };
   if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+  // ---------- looks that unlock with levels ----------
+  const SKINS = [{"id": "lapis", "lvl": 1, "c": ["#DCD8D0", "#E9E6E0", "#23201B", "#B3640F"]}, {"id": "mare", "lvl": 3, "c": ["#D3D9DB", "#E1E6E8", "#1C2327", "#2C6E78"]}, {"id": "silva", "lvl": 5, "c": ["#D6D9CC", "#E3E6DA", "#1F241A", "#5A7330"]}, {"id": "aurora", "lvl": 7, "c": ["#E0D4CF", "#EBE1DD", "#2A1D1A", "#A8432C"]}, {"id": "nox", "lvl": 10, "c": ["#0D1016", "#131722", "#E4E6EC", "#D9C38A"]}];
+  const curLevel = () => Math.floor(totalXP()/100) + 1;
+  function applySkin(){
+    const lvl = curLevel(); let sk = state.config.skin || "lapis";
+    const def = SKINS.find(x => x.id === sk); if(!def || def.lvl > lvl) sk = "lapis";
+    if(sk === "lapis") document.documentElement.removeAttribute("data-skin"); else document.documentElement.setAttribute("data-skin", sk);
+  }
+  function renderSkins(){
+    const box = $("skins"); if(!box) return; box.textContent = "";
+    const lvl = curLevel(), cur = state.config.skin || "lapis";
+    SKINS.forEach(s => {
+      const b = el("button", "skin"); b.type = "button";
+      const sw = el("span", "sw"); s.c.forEach(c => { const i = el("i"); i.style.background = c; sw.append(i); });
+      const open = s.lvl <= lvl;
+      b.append(sw, el("b", null, s.id === "aurora" ? "Aurora" : s.id[0].toUpperCase() + s.id.slice(1)), el("span", null, open ? L().skinNames[s.id] : L().skinNames[s.id] + " · " + tx("skinLocked", {n: roman(s.lvl)})));
+      b.disabled = !open; b.setAttribute("aria-pressed", String(open && cur === s.id));
+      b.onclick = () => { state.config.skin = s.id; saveConfig(); applySkin(); renderSkins(); };
+      box.append(b);
+    });
+  }
+  let toastTimer = null;
+  function toast(msg){ const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 4200); }
+  function checkUnlocks(){
+    const lvl = curLevel(), seen = state.config.maxLvl || 1;
+    if(lvl > seen){
+      const fresh = SKINS.filter(s => s.lvl > seen && s.lvl <= lvl);
+      state.config.maxLvl = lvl; saveConfig();
+      if(fresh.length && state.config.onboarded) toast(tx("skinNew", {name: fresh.map(s => L().skinNames[s.id]).join(", ")}));
+    }
+  }
   // ---------- events ----------
   $("prevDay").onclick = () => { cur.setDate(cur.getDate()-1); render(); };
   $("nextDay").onclick = () => { if(keyOf(cur) !== todayKey()){ cur.setDate(cur.getDate()+1); render(); } };
